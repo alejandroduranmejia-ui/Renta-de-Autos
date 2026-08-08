@@ -148,6 +148,38 @@ cada intento de reserva. El cron solo barre lo que quede. Si el proyecto pasa a 
 `vercel.json` es JSON estricto: **no** admite claves de comentario tipo `_comment` dentro de
 `crons`. Cualquier nota va aquí.
 
+### Rol de base de datos de la aplicación (`app_user`)
+
+La app **no debe** conectarse como `postgres`. En Supabase ese rol no es superusuario, pero tiene
+CREATEROLE, CREATEDB, BYPASSRLS y es dueño de todas las tablas. Medido en local: con `postgres`,
+una inyección SQL podía leer `auth.users` —los usuarios de Supabase y sus contraseñas cifradas—,
+crear roles, borrar `audit_log` y leer `pg_authid`. Con `app_user` las cuatro cosas fallan.
+
+La migración `0006` otorga los permisos pero **no crea el rol**: eso exige una contraseña, y una
+contraseña no va en un archivo versionado. Si el rol no existe, la migración imprime un aviso y no
+hace nada — así que es seguro desplegarla antes de crear el rol.
+
+**Orden para un entorno nuevo (o para migrar producción):**
+
+1. Genera una contraseña: `openssl rand -base64 32`
+2. En el editor SQL de Supabase, con el rol `postgres`:
+   ```sql
+   create role app_user with login password '<la contraseña>' bypassrls;
+   ```
+3. Corre la migración (`pnpm db:migrate`, o desplegando: el build la ejecuta).
+4. Cambia **solo `DATABASE_URL`** al nuevo usuario, conservando host, puerto y base:
+   `postgresql://app_user:<contraseña>@<host>:<puerto>/postgres`
+5. **`DIRECT_DATABASE_URL` NO se toca.** La usan las migraciones, que sí necesitan crear y alterar
+   tablas — `app_user` no puede y el despliegue fallaría en el paso `pnpm db:migrate`.
+6. Redespliega y comprueba `/api/health`: si responde `{"status":"ok"}`, el rol lee bien.
+
+**Rollback:** devolver `DATABASE_URL` al valor anterior y redesplegar. El rol y sus permisos pueden
+quedarse; no molestan.
+
+`BYPASSRLS` es deliberado: la app autoriza en cada Server Action y usa una sola conexión
+compartida, no una por usuario. Sin él, la política de `messages` —escrita para el rol
+`authenticated` del navegador— dejaría al servidor sin poder leer ningún mensaje.
+
 ## Environment
 
 | Variable | Required | Used by | Source |
