@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
+import { Link } from "expo-router";
 import {
   ActivityIndicator,
   FlatList,
+  Pressable,
   StyleSheet,
   Text,
   View,
@@ -72,7 +74,8 @@ function Tarjeta({
   const s = estilos(paleta);
 
   return (
-    <View style={s.tarjeta}>
+    <Link href={`/vehiculo/${vehiculo.id}`} asChild>
+      <Pressable style={s.tarjeta}>
       {vehiculo.photoUrl ? (
         <Image
           source={{ uri: vehiculo.photoUrl }}
@@ -99,8 +102,9 @@ function Tarjeta({
           {formatearPrecio(vehiculo.dailyPriceCents, vehiculo.currency)}
           <Text style={s.porDia}> / día</Text>
         </Text>
-      </View>
-    </View>
+        </View>
+      </Pressable>
+    </Link>
   );
 }
 
