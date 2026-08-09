@@ -119,6 +119,58 @@ export const pagoSchema = z.object({
 });
 export type Pago = z.infer<typeof pagoSchema>;
 
+export const reporteCreadoSchema = z.object({
+  reporteId: z.string(),
+  estado: z.string(),
+});
+
+export const bloqueoSchema = z.object({ bloqueado: z.boolean() });
+
+export const vehiculoDetalleSchema = z.object({
+  vehiculo: z.object({
+    id: z.string(),
+    make: z.string(),
+    model: z.string(),
+    year: z.number(),
+    color: z.string(),
+    seats: z.number(),
+    dailyPriceCents: z.number(),
+    currency: z.string(),
+    description: z.string().nullable(),
+    zone: z.string().nullable(),
+    pickupNotes: z.string().nullable(),
+    vehicleType: z.string().nullable(),
+    transmission: z.string().nullable(),
+    fuelType: z.string().nullable(),
+    features: z.array(z.string()),
+    photoUrls: z.array(z.string()),
+    host: z.object({
+      id: z.string(),
+      fullName: z.string(),
+      avatarUrl: z.string().nullable(),
+      memberSince: fechaISO,
+      completedTrips: z.number(),
+    }),
+    verification: z.object({
+      identityApproved: z.boolean(),
+      documentsApproved: z.boolean(),
+    }),
+  }),
+  /** Días ocupados, en formato `YYYY-MM-DD`. */
+  fechasNoDisponibles: z.array(z.string()),
+});
+export type VehiculoDetalle = z.infer<typeof vehiculoDetalleSchema>;
+
+export const reservaCreadaSchema = z.object({
+  reserva: z.object({ id: z.string(), status: z.string() }),
+});
+
+export const mensajeCreadoSchema = z.object({
+  mensaje: z.object({ id: z.string() }),
+});
+
+export const cuentaEliminadaSchema = z.object({ eliminada: z.boolean() });
+
 export const bloqueadosSchema = z.object({
   bloqueados: z.array(
     z.object({

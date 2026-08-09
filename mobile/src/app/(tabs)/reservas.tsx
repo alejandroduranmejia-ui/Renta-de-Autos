@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "expo-router";
 import {
   ActivityIndicator,
   FlatList,
+  Pressable,
   StyleSheet,
   Text,
   View,
@@ -57,7 +59,8 @@ export default function MisReservas() {
         </Text>
       }
       renderItem={({ item }) => (
-        <View style={s.tarjeta}>
+        <Link href={`/reserva/${item.id}`} asChild>
+          <Pressable style={s.tarjeta}>
           <View style={s.encabezado}>
             <Text style={s.nombre}>{item.vehicleName}</Text>
             <Text style={s.estado}>{etiquetaEstado(item.status)}</Text>
@@ -79,7 +82,8 @@ export default function MisReservas() {
               depósito retenido, no cobrado.
             </Text>
           )}
-        </View>
+          </Pressable>
+        </Link>
       )}
     />
   );
