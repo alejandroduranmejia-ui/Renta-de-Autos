@@ -1,12 +1,10 @@
-import { eq } from "drizzle-orm";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { db } from "@/lib/db";
-import { connectedAccounts, vehicles } from "@/lib/db/schema";
 import { requireUser } from "@/server/auth/guards";
 import { startConnectOnboarding } from "@/server/payments/mutations";
+import { listMyVehicles } from "@/server/vehicles/queries";
 
 const STATUS_VARIANT: Record<
   string,
@@ -21,15 +19,7 @@ const STATUS_VARIANT: Record<
 
 export default async function MisVehiculosPage() {
   const actor = await requireUser();
-  const own = await db
-    .select()
-    .from(vehicles)
-    .where(eq(vehicles.ownerId, actor.id));
-  const [connected] = await db
-    .select()
-    .from(connectedAccounts)
-    .where(eq(connectedAccounts.ownerId, actor.id))
-    .limit(1);
+  const { vehiculos: own, pagosHabilitados } = await listMyVehicles(actor.id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -40,7 +30,7 @@ export default async function MisVehiculosPage() {
         </Button>
       </div>
 
-      {!connected?.payoutsEnabled && (
+      {!pagosHabilitados && (
         <form action={startConnectOnboarding} className="surface px-4 py-3">
           <p className="mb-2 text-sm text-muted-foreground">
             Para recibir pagos, primero configura tu cuenta de pagos.

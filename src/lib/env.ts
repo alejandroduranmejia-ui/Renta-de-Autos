@@ -21,6 +21,14 @@ const envSchema = z.object({
   // escuchar "Tu cuenta" y "Cuentas conectadas" a la vez. Sin configurar, el endpoint sigue
   // funcionando solo con eventos de la cuenta propia (checkout.session.completed).
   STRIPE_CONNECT_WEBHOOK_SECRET: z.string().optional(),
+  // Clave PUBLICABLE de Stripe. Solo la necesita la app de iPhone, para inicializar el PaymentSheet
+  // nativo; la web usa Checkout hospedado y no la toca. Opcional para no romper un despliegue que
+  // todavía no la tenga — el endpoint `/api/v1/reservas/[id]/pago` falla con un mensaje explícito
+  // si falta, en vez de dejar a la app con un error críptico de Stripe.
+  //
+  // Se sirve desde la API en lugar de incrustarla en el bundle de la app: así apuntar la app a otro
+  // entorno no puede dejarla con la clave del entorno anterior.
+  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().optional(),
   // Requerida desde el paso 14 en adelante (cron de expiración de holds) — no antes.
   CRON_SECRET: z.string().min(1),
   // Opcional a propósito desde el paso 15: sin una cuenta real de Sentry, el SDK no debe

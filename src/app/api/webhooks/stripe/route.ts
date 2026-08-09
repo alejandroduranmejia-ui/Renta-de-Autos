@@ -6,6 +6,7 @@ import { env } from "@/lib/env";
 import { stripe } from "@/lib/stripe";
 import { syncCheckoutSessionCore } from "@/server/payments/checkout";
 import { syncConnectedAccountCore } from "@/server/payments/connect";
+import { syncPaymentIntentCore } from "@/server/payments/payment-intent";
 
 // Verifica la firma contra el cuerpo CRUDO antes de parsear nada — Next.js App Router entrega el
 // body sin tocar vía request.text(), así que no hace falta excluir esta ruta de ningún body
@@ -63,6 +64,17 @@ export async function POST(request: NextRequest) {
   if (event.type === "checkout.session.completed") {
     const sessionId = (event.data.object as Stripe.Checkout.Session).id;
     await syncCheckoutSessionCore(sessionId);
+  }
+  // El pago desde la app de iPhone no pasa por Checkout: confirma un PaymentIntent directamente
+  // desde el PaymentSheet, y con `capture_method: manual` el evento que marca "el dinero ya está
+  // retenido" es éste, no `payment_intent.succeeded` —que solo llegaría tras capturar.
+  //
+  // Sin esta rama la app cobraría de verdad y la reserva se quedaría en `held` hasta expirar: el
+  // usuario vería su dinero retenido y su reserva perdida. Es el fallo más caro que puede tener
+  // este flujo, y es silencioso.
+  if (event.type === "payment_intent.amount_capturable_updated") {
+    const paymentIntentId = (event.data.object as Stripe.PaymentIntent).id;
+    await syncPaymentIntentCore(paymentIntentId);
   }
 
   return NextResponse.json({ received: true });
