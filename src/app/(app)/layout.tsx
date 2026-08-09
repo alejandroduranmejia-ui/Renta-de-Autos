@@ -7,6 +7,9 @@ const SIDEBAR_LINKS = [
   { href: "/mis-reservas", label: "Mis reservas" },
   { href: "/mis-vehiculos", label: "Mis vehículos" },
   { href: "/verificacion", label: "Verificación" },
+  // Ahí viven el borrado de cuenta (guideline 5.1.1(v)), los bloqueos y el contacto de soporte.
+  // Si no está en la navegación, el revisor de la App Store no lo encuentra.
+  { href: "/cuenta", label: "Tu cuenta" },
 ];
 
 export default async function AppLayout({
