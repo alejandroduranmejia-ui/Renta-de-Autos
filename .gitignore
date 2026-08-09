@@ -44,3 +44,9 @@ next-env.d.ts
 blueprints/
 test-results/
 playwright-report/
+
+# App de iPhone (proyecto npm independiente, ver mobile/CLAUDE.md)
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/expo-env.d.ts
