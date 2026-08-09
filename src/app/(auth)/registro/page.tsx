@@ -1,13 +1,11 @@
 import { MailCheck } from "lucide-react";
 import Link from "next/link";
+import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  signInWithGoogleAction,
-  signUpWithPasswordAction,
-} from "@/server/auth/actions";
+import { signUpWithPasswordAction } from "@/server/auth/actions";
 
 const ERROR_MESSAGES: Record<string, string> = {
   datos_invalidos:
@@ -91,11 +89,24 @@ export default async function RegistroPage({
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <form action={signInWithGoogleAction}>
-            <Button type="submit" variant="outline" className="h-10 w-full">
-              Continuar con Google
-            </Button>
-          </form>
+          <OAuthButtons />
+
+          {/* Aceptación del EULA. La guideline 1.2 de la App Store exige que quien crea una cuenta
+              acepte unas normas con tolerancia cero al contenido objetable — y que esa aceptación
+              sea visible, no enterrada. Va debajo de los dos métodos de registro a propósito:
+              aplica igual si entras con correo o con un proveedor. */}
+          <p className="text-center text-xs text-muted-foreground">
+            Al crear una cuenta aceptas los{" "}
+            <Link href="/legal/terminos" className="text-primary underline">
+              términos y las normas de la comunidad
+            </Link>
+            , que incluyen tolerancia cero con el contenido objetable y con los
+            comportamientos abusivos, y la{" "}
+            <Link href="/legal/privacidad" className="text-primary underline">
+              política de privacidad
+            </Link>
+            .
+          </p>
 
           <p className="text-center text-sm text-muted-foreground">
             ¿Ya tienes cuenta?{" "}
