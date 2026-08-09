@@ -1,9 +1,8 @@
-import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { db } from "@/lib/db";
-import { users } from "@/lib/db/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { provisionUser } from "@/server/auth/provision";
+import { assertNotSuspended } from "@/server/auth/suspension";
 
 // La única verificación de identidad que cuenta. getUser() (no getSession()) revalida el token
 // contra el servidor de Auth de Supabase en cada llamada — getSession() solo decodifica la cookie
@@ -14,40 +13,41 @@ export async function requireUser() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
-    const headersList = await headers();
-    const pathname = headersList.get("x-pathname") ?? "/";
-    redirect(`/iniciar-sesion?next=${encodeURIComponent(pathname)}`);
-  }
+  if (!user) return redirectToLogin();
 
-  // Aprovisionamiento just-in-time: si no hay fila local para este id, se crea aquí — el webhook
-  // de Supabase (si existe) es un atajo, nunca la única garantía (blueprint.md §8).
-  const [existing] = await db
-    .select()
-    .from(users)
-    .where(eq(users.id, user.id))
-    .limit(1);
-  if (existing) {
-    return existing;
-  }
+  // Aprovisionamiento just-in-time, compartido con la API de la app (`provision.ts`). Devuelve
+  // `null` si la cuenta ya se eliminó: un access token emitido antes del borrado sigue siendo
+  // criptográficamente válido hasta una hora después, y sin esta comprobación resucitaría la fila
+  // seudonimizada.
+  const actor = await provisionUser(user);
+  if (!actor) return redirectToLogin();
 
-  const fullName =
-    (user.user_metadata?.full_name as string | undefined) ??
-    (user.user_metadata?.name as string | undefined) ??
-    user.email ??
-    "Usuario";
+  return actor;
+}
 
-  const [created] = await db
-    .insert(users)
-    .values({
-      id: user.id,
-      email: user.email ?? "",
-      fullName,
-      avatarUrl: user.user_metadata?.avatar_url as string | undefined,
-    })
-    .returning();
+async function redirectToLogin(): Promise<never> {
+  const headersList = await headers();
+  const pathname = headersList.get("x-pathname") ?? "/";
+  redirect(`/iniciar-sesion?next=${encodeURIComponent(pathname)}`);
+}
 
-  return created;
+/**
+ * Identidad **y** capacidad de actuar. Es el guard de toda mutación que crea o modifica algo que
+ * otro usuario verá: publicar, reservar, pagar, escribir en el chat, subir documentos.
+ *
+ * Existe separado de `requireUser()` porque suspender a alguien no puede dejarlo fuera de su propia
+ * cuenta. La guideline 1.2 de la App Store pide poder expulsar a quien abusa, pero la 5.1.1(v) pide
+ * que cualquiera pueda borrar su cuenta desde la app — y un suspendido que no puede ni entrar
+ * tampoco puede borrarla. Además necesita poder leer por qué está suspendido y apelar; si todo le
+ * responde con un error genérico, lo único que hace es escribir a soporte convencido de que la app
+ * está rota.
+ *
+ * Así que la línea queda aquí: un suspendido **entra y lee**, pero no **escribe**.
+ */
+export async function requireActiveUser() {
+  const actor = await requireUser();
+  assertNotSuspended(actor);
+  return actor;
 }
 
 export async function requireAdmin() {
