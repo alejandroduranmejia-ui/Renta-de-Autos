@@ -148,6 +148,56 @@ cada intento de reserva. El cron solo barre lo que quede. Si el proyecto pasa a 
 `vercel.json` es JSON estricto: **no** admite claves de comentario tipo `_comment` dentro de
 `crons`. Cualquier nota va aquí.
 
+### Pagos desde la app (PaymentSheet nativo)
+
+La web paga con **Checkout hospedado**; la app de iPhone con el **PaymentSheet nativo**. Son dos
+caminos distintos hasta el mismo sitio, y comparten deliberadamente la escritura final
+(`applyCheckoutCompletion`) para que no puedan divergir en montos ni en idempotencia.
+
+Dos cosas hay que hacer en el dashboard de Stripe, y sin ellas el flujo móvil falla en silencio:
+
+1. Copiar la **clave publicable** a `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`.
+2. Añadir **`payment_intent.amount_capturable_updated`** a los eventos del destino de webhook.
+   Con `capture_method: manual` ése es el evento que indica "el dinero ya está retenido";
+   `payment_intent.succeeded` solo llegaría tras capturar, que aquí no ocurre.
+
+Si falta el paso 2 el fallo es el peor posible y además silencioso: **se cobra de verdad y la
+reserva se queda en `held` hasta expirar**, así que el usuario ve su dinero retenido y su reserva
+perdida. Al probar con `stripe listen`, incluir ese evento explícitamente.
+
+Nada de esto pasa por compras dentro de la app: rentar un vehículo es un servicio del mundo real y
+la guideline 3.1.5(a) **prohíbe** el IAP en ese caso. Va escrito en las notas de revisión.
+
+### Sign in with Apple (obligatorio para la App Store)
+
+**No es opcional.** La guideline 4.8 se activa en cuanto la app ofrece un login de terceros —aquí,
+Google— y exige ofrecer también una alternativa que limite la recolección al nombre y el correo,
+permita ocultar el correo real y no rastree con fines publicitarios. Sin esto la app se rechaza
+aunque todo lo demás esté perfecto. El botón, además, no puede aparecer **menos prominente** que el
+de Google: por eso los dos viven juntos en `src/components/auth/oauth-buttons.tsx`, con Apple
+primero y el mismo `variant`.
+
+No hay variables de entorno: todo se configura en el panel. Pasos, una vez por entorno:
+
+1. En el **Apple Developer Portal**: crear un App ID, un **Services ID** (será el `client_id` de la
+   web) y una **clave privada `.p8`** con Sign in with Apple habilitado. Anotar Team ID y Key ID.
+2. En el Services ID, registrar como *Return URL* la de Supabase:
+   `https://<proyecto>.supabase.co/auth/v1/callback` — **no** la de esta app. El intercambio lo hace
+   Supabase; nuestro `/auth/callback` solo recibe la redirección final con el `code`.
+3. En **Supabase → Authentication → Providers → Apple**: pegar Services ID, Team ID, Key ID y el
+   contenido del `.p8`.
+4. **Para la app de iPhone**, añadir además el **bundle ID** a la lista de client IDs autorizados
+   del mismo proveedor. El token que emite `expo-apple-authentication` viene firmado para el bundle,
+   no para el Services ID de la web, y sin esto el login nativo falla con un error de audiencia que
+   no dice nada útil.
+
+**La trampa que cuesta tiempo:** Apple manda el nombre del usuario **solo en la primera
+autorización**, y solo si la persona acepta compartirlo. No hay forma de volver a pedirlo. Por eso
+`deriveDisplayName` (`src/server/auth/display-name.ts`) nunca cae al correo —`fullName` es público y
+se ve en la ficha del anfitrión y en el chat— y por eso `/cuenta` deja corregir el nombre. Para
+probar de nuevo el flujo de primera autorización hay que revocar la app en
+*appleid.apple.com → Iniciar sesión con Apple*.
+
 ### Rol de base de datos de la aplicación (`app_user`)
 
 La app **no debe** conectarse como `postgres`. En Supabase ese rol no es superusuario, pero tiene
@@ -188,6 +238,7 @@ compartida, no una por usuario. Sin él, la política de `messages` —escrita p
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | `src/server/auth/*` | Panel de Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | yes | `src/lib/storage.ts` | Panel de Supabase |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | yes | `src/server/payments/*` | Dashboard de Stripe |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | no | `src/server/payments/payment-intent.ts` | Dashboard de Stripe — **obligatoria para la app de iPhone**; sin ella `/api/v1/reservas/[id]/pago` responde 503 con el motivo |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | no | `src/app/api/webhooks/stripe/route.ts` | Dashboard de Stripe — solo si el destino de "Cuentas conectadas" está separado del de "Tu cuenta" |
 | `RESEND_API_KEY` | yes | Envío de correo | Dashboard de Resend |
 | `CRON_SECRET` | yes | `src/app/api/cron/*` | Generado, valor aleatorio |
