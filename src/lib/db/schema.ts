@@ -24,6 +24,20 @@ export const users = pgTable(
     phone: text("phone"),
     avatarUrl: text("avatar_url"),
     isAdmin: boolean("is_admin").notNull().default(false),
+    // Suspensión por moderación (App Store guideline 1.2: hay que poder "expulsar" a quien abusa,
+    // no solo esconder lo que publicó). Se comprueba en requireUser() y en el guard de bearer, así
+    // que un suspendido no publica, no reserva y no escribe — pero conserva su fila y su historial,
+    // que es lo que hace falta si el reporte resulta infundado.
+    suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+    suspendedReason: text("suspended_reason"),
+    // Cuenta borrada a petición del usuario (guideline 5.1.1(v)). La fila SOBREVIVE al borrado, ya
+    // seudonimizada: `bookings`, `charges` y `transfers` la referencian, y esos son registros
+    // fiscales de operaciones que sí ocurrieron. Lo que desaparece es el usuario de Supabase Auth
+    // —con lo que ya nadie puede entrar— y todo dato personal de esta fila.
+    //
+    // Distinto de `suspendedAt`: aquélla es una decisión de moderación y es reversible; ésta la
+    // pide el usuario y no lo es.
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .default(sql`now()`),
@@ -101,6 +115,11 @@ export const vehicles = pgTable(
     // característica, esto se normaliza con una migración expand→migrate→contract.
     features: jsonb("features").$type<string[]>().notNull().default([]),
     status: text("status").notNull().default("draft"),
+    // Ocultado por moderación, distinto de `status` y de `deletedAt`: el dueño no puede revertirlo
+    // editando su publicación, y la fila se conserva íntegra porque es la evidencia del reporte que
+    // la ocultó. Un admin lo revierte desde /admin/reportes.
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    hiddenReason: text("hidden_reason"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .default(sql`now()`),
@@ -372,11 +391,101 @@ export const messages = pgTable(
       .notNull()
       .references(() => users.id),
     body: text("body").notNull(),
+    // Retirado por moderación. El cuerpo NO se borra: es la evidencia del reporte que lo retiró, y
+    // si la decisión se revierte hay que poder devolverlo. La UI del chat nunca lo muestra cuando
+    // `hiddenAt` está puesto — la que decide es la consulta, no el componente.
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    hiddenReason: text("hidden_reason"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .default(sql`now()`),
   },
   (t) => [index("idx_messages_booking_id").on(t.bookingId)],
+);
+
+// Reportes de contenido — requisito literal de la guideline 1.2 de la App Store: una app con
+// contenido generado por usuarios necesita un mecanismo para denunciarlo y un compromiso de actuar
+// en 24 horas. Aquí hay tres superficies que califican: las fotos y descripciones de vehículos, el
+// chat privado entre arrendatario y dueño, y el perfil público del anfitrión.
+//
+// `targetId` es polimórfico y por eso no lleva llave foránea — mismo criterio que `audit_log`.
+export const contentReports = pgTable(
+  "content_reports",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => users.id),
+    targetType: text("target_type").notNull(),
+    targetId: uuid("target_id").notNull(),
+    reason: text("reason").notNull(),
+    note: text("note"),
+    status: text("status").notNull().default("open"),
+    resolvedBy: uuid("resolved_by").references(() => users.id),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolutionNote: text("resolution_note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index("idx_content_reports_reporter_id").on(t.reporterId),
+    index("idx_content_reports_target").on(t.targetType, t.targetId),
+    // La cola del admin solo mira los abiertos, ordenados por antigüedad — es el índice que sostiene
+    // el SLA de 24 h.
+    index("idx_content_reports_open")
+      .on(t.createdAt)
+      .where(sql`${t.status} = 'open'`),
+    // Un mismo usuario no puede tener dos reportes abiertos sobre lo mismo: sin esto, tocar
+    // "Reportar" repetidamente inunda la cola y entierra los reportes legítimos. Una vez resuelto,
+    // sí puede volver a reportar si el abuso se repite.
+    uniqueIndex("uq_content_reports_open_per_reporter")
+      .on(t.reporterId, t.targetType, t.targetId)
+      .where(sql`${t.status} = 'open'`),
+    check(
+      "chk_content_report_target_type",
+      sql`${t.targetType} in ('vehicle','message','user')`,
+    ),
+    check(
+      "chk_content_report_reason",
+      sql`${t.reason} in ('spam','fraude','contenido_sexual','acoso','violencia','datos_personales','otro')`,
+    ),
+    check(
+      "chk_content_report_status",
+      sql`${t.status} in ('open','actioned','dismissed')`,
+    ),
+  ],
+);
+
+// Bloqueo entre usuarios — la otra mitad de la guideline 1.2. A diferencia del reporte, no espera a
+// que un admin actúe: surte efecto inmediato para quien bloquea.
+//
+// Sin `updated_at` a propósito: no se actualiza nunca. Desbloquear borra la fila, y por eso es una
+// de las pocas tablas con DELETE otorgado a `app_user` en la migración.
+export const userBlocks = pgTable(
+  "user_blocks",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    blockerId: uuid("blocker_id")
+      .notNull()
+      .references(() => users.id),
+    blockedId: uuid("blocked_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex("uq_user_blocks_pair").on(t.blockerId, t.blockedId),
+    // El sentido inverso también se consulta: al listar vehículos hay que esconder los del que me
+    // bloqueó, no solo los del que yo bloqueé.
+    index("idx_user_blocks_blocked_id").on(t.blockedId),
+    check("chk_user_blocks_not_self", sql`${t.blockerId} <> ${t.blockedId}`),
+  ],
 );
 
 // Append-only — nunca actualizado ni borrado por código de aplicación (blueprint.md §14).
