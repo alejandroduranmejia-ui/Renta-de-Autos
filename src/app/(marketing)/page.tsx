@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { HeroSearch } from "@/components/vehicles/hero-search";
 import { VehicleCard } from "@/components/vehicles/vehicle-card";
+import { getSession } from "@/server/auth/session";
 import { listActiveVehicles, listActiveZones } from "@/server/vehicles/queries";
 
 const STEPS = [
@@ -26,8 +27,9 @@ const STEPS = [
 ];
 
 export default async function HomePage() {
+  const session = await getSession();
   const [{ items: featured }, zones] = await Promise.all([
-    listActiveVehicles({ perPage: 6 }),
+    listActiveVehicles({ perPage: 6, viewerId: session?.user.id }),
     listActiveZones(),
   ]);
 

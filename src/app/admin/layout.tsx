@@ -12,7 +12,10 @@ import {
 } from "@/components/ui/sheet";
 import { requireAdmin } from "@/server/auth/guards";
 
+// "Reportes" va primero: es lo único del panel con un plazo externo encima (24 h, guideline 1.2 de
+// la App Store), así que es lo que el admin tiene que ver al entrar.
 const LINKS = [
+  { href: "/admin/reportes", label: "Reportes" },
   { href: "/admin/verificaciones", label: "Verificaciones" },
   { href: "/admin/vehiculos", label: "Vehículos" },
 ];

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { VehicleCard } from "@/components/vehicles/vehicle-card";
 import { VehicleSearchBar } from "@/components/vehicles/vehicle-search-bar";
 import { parseIsoDate } from "@/lib/date";
+import { getSession } from "@/server/auth/session";
 import {
   listActiveVehicles,
   listActiveZones,
@@ -70,7 +71,9 @@ export default async function VehiculosPage({
 }: {
   searchParams: Promise<Params>;
 }) {
-  const params = await searchParams;
+  const [params, session] = await Promise.all([searchParams, getSession()]);
+  // Sin sesión no hay bloqueos que aplicar y la consulta se ahorra el trabajo (guideline 1.2).
+  const viewerId = session?.user.id;
 
   const vehicleType = toArray(params.vehicleType);
   const fuelType = toArray(params.fuelType);
@@ -78,6 +81,7 @@ export default async function VehiculosPage({
 
   const [page, zones] = await Promise.all([
     listActiveVehicles({
+      viewerId,
       from: params.from ? parseIsoDate(params.from) : undefined,
       to: params.to ? parseIsoDate(params.to) : undefined,
       minPriceCents: params.minPrice

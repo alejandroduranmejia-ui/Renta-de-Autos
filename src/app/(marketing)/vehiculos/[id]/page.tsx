@@ -2,6 +2,7 @@ import { ImageOff } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { ReportButton } from "@/components/app/report-button";
 import {
   Carousel,
   CarouselContent,
@@ -16,6 +17,7 @@ import { TrustBadges } from "@/components/vehicles/trust-badges";
 import { VehicleFeatures } from "@/components/vehicles/vehicle-features";
 import { VehicleHeader } from "@/components/vehicles/vehicle-header";
 import { formatPriceCents } from "@/lib/format";
+import { getSession } from "@/server/auth/session";
 import {
   getVehicleDetail,
   getVehicleUnavailableDates,
@@ -34,7 +36,11 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const vehicle = await getVehicleDetail(id);
+  // El MISMO argumento que abajo, a propósito: `getVehicleDetail` está envuelto en `cache()` y
+  // deduplica por argumentos. Pasar `viewerId` aquí y no allá (o al revés) haría dos consultas
+  // distintas por petición — exactamente lo que causó el incidente de conexiones del 2026-08-02.
+  const session = await getSession();
+  const vehicle = await getVehicleDetail(id, session?.user.id);
   if (!vehicle) return { title: "Vehículo no disponible" };
 
   const name = `${vehicle.make} ${vehicle.model} ${vehicle.year}`;
@@ -60,8 +66,13 @@ export default async function VehicleDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string }>;
 }) {
-  const [{ id }, { error }] = await Promise.all([params, searchParams]);
-  const vehicle = await getVehicleDetail(id);
+  const [{ id }, { error }, session] = await Promise.all([
+    params,
+    searchParams,
+    getSession(),
+  ]);
+  const viewerId = session?.user.id;
+  const vehicle = await getVehicleDetail(id, viewerId);
   if (!vehicle) notFound();
 
   const unavailableDates = await getVehicleUnavailableDates(vehicle.id);
@@ -123,6 +134,11 @@ export default async function VehicleDetailPage({
               porque es una sola pregunta del arrendatario, no dos. */}
           <section className="flex flex-col gap-4 surface p-5">
             <HostCard host={vehicle.host} />
+            {viewerId && viewerId !== vehicle.host.id && (
+              <div className="flex justify-end">
+                <ReportButton targetType="vehicle" targetId={vehicle.id} />
+              </div>
+            )}
             <div className="border-t border-border pt-4">
               <TrustBadges verification={vehicle.verification} />
             </div>

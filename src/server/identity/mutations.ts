@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { checkAndIncrement } from "@/lib/rate-limit";
 import { UploadValidationError } from "@/lib/upload-validation";
-import { requireAdmin, requireUser } from "@/server/auth/guards";
+import { requireActiveUser, requireAdmin } from "@/server/auth/guards";
 import { getDocumentPreviewUrlCore } from "@/server/identity/documents";
 import {
   reviewVerificationCore,
@@ -15,7 +15,7 @@ import {
 const documentTypeSchema = z.enum(["cedula", "licencia"]);
 
 export async function submitVerification(formData: FormData) {
-  const actor = await requireUser();
+  const actor = await requireActiveUser();
 
   // Cada envío escribe un archivo en el bucket privado. 5 cada 10 minutos permite reintentar
   // cuando la primera foto salió movida, y corta el llenado del almacenamiento.

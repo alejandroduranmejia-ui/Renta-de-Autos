@@ -10,6 +10,7 @@ import {
   isNull,
   lte,
   notExists,
+  notInArray,
   type SQL,
 } from "drizzle-orm";
 import { cache } from "react";
@@ -19,6 +20,7 @@ import {
   availabilityExceptions,
   availabilityRules,
   bookings,
+  connectedAccounts,
   identityVerifications,
   users,
   vehicleDocuments,
@@ -28,6 +30,8 @@ import {
 import { getPublicPhotoUrl } from "@/lib/storage";
 import { computeSlots } from "@/server/bookings/availability";
 import { MIN_NOTICE_HOURS } from "@/server/bookings/service";
+import { listBlockedUserIds } from "@/server/moderation/queries";
+import { isBlockedBetween } from "@/server/moderation/service";
 import { REQUIRED_DOCUMENT_TYPES } from "@/server/vehicles/service";
 
 export type ActiveVehicleListing = {
@@ -61,6 +65,12 @@ export type VehicleListingFilters = {
   sort?: VehicleSort;
   page?: number;
   perPage?: number;
+  /**
+   * Quién está mirando, si hay sesión. No es un filtro de búsqueda: sirve para esconder las
+   * publicaciones de usuarios con los que hay un bloqueo (guideline 1.2). Se deja opcional porque
+   * la lista es pública y la mayoría de las visitas no tienen sesión.
+   */
+  viewerId?: string;
 };
 
 export type VehicleListingPage = {
@@ -123,7 +133,18 @@ export async function listActiveVehicles(
   const conditions = [
     eq(vehicles.status, "active"),
     isNull(vehicles.deletedAt),
+    // Retirado por moderación (guideline 1.2). Va junto a `deletedAt` y no como un estado más de
+    // `status` a propósito: `status` lo controla el dueño desde su panel, y una publicación
+    // retirada no debe poder volver sola con un "activar".
+    isNull(vehicles.hiddenAt),
   ];
+
+  if (filters.viewerId) {
+    const blockedIds = await listBlockedUserIds(filters.viewerId);
+    if (blockedIds.length > 0) {
+      conditions.push(notInArray(vehicles.ownerId, blockedIds));
+    }
+  }
 
   if (filters.minPriceCents !== undefined) {
     conditions.push(gte(vehicles.dailyPriceCents, filters.minPriceCents));
@@ -298,6 +319,34 @@ export async function getVehicleUnavailableDates(
 
 // Zonas que hoy tienen al menos un vehículo activo. Alimenta el desplegable de búsqueda: ofrecer
 // una zona sin resultados es una vía muerta garantizada.
+/**
+ * El panel del anfitrión: sus vehículos y si ya puede cobrar.
+ *
+ * Vive aquí y no en la página porque `/mis-vehiculos` tenía la consulta escrita a mano contra
+ * `db/`, que la tabla de límites de CLAUDE.md prohíbe, y porque la app de iPhone necesita
+ * exactamente los mismos datos. Devolver las dos cosas juntas es deliberado: la pantalla no puede
+ * decidir qué mostrar sin saber si los pagos están habilitados, y en móvil dos viajes en serie se
+ * notan.
+ */
+export async function listMyVehicles(ownerId: string) {
+  const [propios, [cuenta]] = await Promise.all([
+    db
+      .select()
+      .from(vehicles)
+      .where(and(eq(vehicles.ownerId, ownerId), isNull(vehicles.deletedAt))),
+    db
+      .select()
+      .from(connectedAccounts)
+      .where(eq(connectedAccounts.ownerId, ownerId))
+      .limit(1),
+  ]);
+
+  return {
+    vehiculos: propios,
+    pagosHabilitados: Boolean(cuenta?.payoutsEnabled),
+  };
+}
+
 export async function listActiveZones(): Promise<string[]> {
   const rows = await db
     .selectDistinct({ zone: vehicles.zone })
@@ -360,6 +409,7 @@ export type VehicleDetail = {
 // peticiones distintas no comparte nada, así que no introduce datos rancios.
 export const getVehicleDetail = cache(async function getVehicleDetail(
   id: string,
+  viewerId?: string,
 ): Promise<VehicleDetail | null> {
   const [vehicle] = await db
     .select({
@@ -390,11 +440,19 @@ export const getVehicleDetail = cache(async function getVehicleDetail(
         eq(vehicles.id, id),
         eq(vehicles.status, "active"),
         isNull(vehicles.deletedAt),
+        isNull(vehicles.hiddenAt),
       ),
     )
     .limit(1);
 
   if (!vehicle) return null;
+
+  // Un bloqueo esconde la ficha igual que esconde la publicación en la lista. Devolver `null` —y
+  // por tanto un 404— en vez de un mensaje explícito es deliberado: decir "esta persona te bloqueó"
+  // filtra una decisión que la otra parte no eligió compartir.
+  if (viewerId && (await isBlockedBetween(viewerId, vehicle.ownerId))) {
+    return null;
+  }
 
   const { ownerId, hostFullName, hostAvatarUrl, hostMemberSince, ...rest } =
     vehicle;

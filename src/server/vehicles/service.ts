@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { utcDayBounds } from "@/lib/date";
 import { db } from "@/lib/db";
 import {
+  auditLog,
   availabilityExceptions,
   connectedAccounts,
   identityVerifications,
@@ -9,10 +10,15 @@ import {
   vehiclePhotos,
   vehicles,
 } from "@/lib/db/schema";
+import { findObjectionableTerm } from "@/lib/moderation/filter";
 import { uploadPrivate, uploadPublicPhoto } from "@/lib/storage";
 import { validateUpload } from "@/lib/upload-validation";
 import { ConflictError } from "@/server/bookings/service";
-import { ForbiddenError, NotFoundError } from "@/server/errors";
+import {
+  ContentRejectedError,
+  ForbiddenError,
+  NotFoundError,
+} from "@/server/errors";
 
 // Capa de servicio — sin `cookies()`/`headers()`, recibe un actor ya resuelto (blueprint.md §9,
 // "Toda mutación real vive en service.ts").
@@ -30,6 +36,40 @@ async function getOwnedVehicleOrThrow(actor: Actor, vehicleId: string) {
     throw new NotFoundError("Vehículo no encontrado.");
   }
   return vehicle;
+}
+
+/**
+ * Filtro de contenido sobre el texto libre de una publicación — pieza 1 de las cinco de la
+ * guideline 1.2 de la App Store.
+ *
+ * Solo mira los campos que el dueño redacta: descripción, notas de recogida y zona. `make`,
+ * `model`, `color` y `plate` quedan fuera a propósito — son datos del vehículo, no prosa, y meter
+ * una placa por el filtro solo produce falsos positivos.
+ */
+async function assertPublishableText(
+  actorId: string,
+  vehicleId: string | null,
+  fields: Partial<Record<"description" | "pickupNotes" | "zone", string>>,
+) {
+  for (const [field, value] of Object.entries(fields)) {
+    if (!value) continue;
+    const flagged = findObjectionableTerm(value);
+    if (!flagged) continue;
+
+    await db.insert(auditLog).values({
+      actorId,
+      action: "moderation.listing_blocked",
+      targetType: "vehicle",
+      // Al crear todavía no hay id de vehículo; se registra contra el propio actor para que la fila
+      // de auditoría no quede huérfana.
+      targetId: vehicleId ?? actorId,
+      metadata: { term: flagged, field },
+    });
+
+    throw new ContentRejectedError(
+      "El texto de tu publicación contiene lenguaje que no permitimos. Edítalo e inténtalo de nuevo.",
+    );
+  }
 }
 
 // Campos de descubrimiento agregados en la migración 0004 — opcionales en todas las capas: los
@@ -57,6 +97,12 @@ export async function createVehicleCore(
     description?: string;
   } & DiscoveryFields,
 ) {
+  await assertPublishableText(actor.id, null, {
+    description: params.description,
+    pickupNotes: params.pickupNotes,
+    zone: params.zone,
+  });
+
   const [created] = await db
     .insert(vehicles)
     .values({
@@ -100,6 +146,12 @@ export async function updateVehicleCore(
     DiscoveryFields,
 ) {
   await getOwnedVehicleOrThrow(actor, vehicleId);
+  await assertPublishableText(actor.id, vehicleId, {
+    description: params.description,
+    pickupNotes: params.pickupNotes,
+    zone: params.zone,
+  });
+
   const [updated] = await db
     .update(vehicles)
     .set(params)

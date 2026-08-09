@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { checkAndIncrement } from "@/lib/rate-limit";
-import { requireUser } from "@/server/auth/guards";
+import { requireActiveUser } from "@/server/auth/guards";
 import {
   ConflictError,
   cancelBookingCore,
@@ -18,7 +18,7 @@ const createSchema = z.object({
 });
 
 export async function createBooking(formData: FormData) {
-  const actor = await requireUser();
+  const actor = await requireActiveUser();
 
   // Cada reserva creada retiene el vehículo 15 minutos vía el exclusion constraint. Sin límite,
   // un usuario podía encadenar reservas y dejar un vehículo permanentemente no disponible sin
@@ -47,7 +47,7 @@ export async function createBooking(formData: FormData) {
 }
 
 export async function cancelBooking(formData: FormData) {
-  const actor = await requireUser();
+  const actor = await requireActiveUser();
   const bookingId = z.string().uuid().parse(formData.get("bookingId"));
   await cancelBookingCore(actor, bookingId);
 }

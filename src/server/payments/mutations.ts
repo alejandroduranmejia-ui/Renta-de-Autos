@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireUser } from "@/server/auth/guards";
+import { requireActiveUser } from "@/server/auth/guards";
 import { createCheckoutSessionCore } from "@/server/payments/checkout";
 import { getOrCreateConnectOnboardingLinkCore } from "@/server/payments/connect";
 
@@ -15,7 +15,7 @@ async function originFromHeaders() {
 }
 
 export async function startConnectOnboarding() {
-  const actor = await requireUser();
+  const actor = await requireActiveUser();
   const { onboardingUrl } = await getOrCreateConnectOnboardingLinkCore(
     actor,
     await originFromHeaders(),
@@ -24,7 +24,7 @@ export async function startConnectOnboarding() {
 }
 
 export async function startBookingCheckout(formData: FormData) {
-  const actor = await requireUser();
+  const actor = await requireActiveUser();
   const bookingId = z.string().uuid().parse(formData.get("bookingId"));
 
   const { checkoutUrl } = await createCheckoutSessionCore(
