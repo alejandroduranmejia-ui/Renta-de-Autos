@@ -115,23 +115,52 @@ export async function signUpWithPasswordAction(formData: FormData) {
   redirect("/registro?revisa_tu_correo=1");
 }
 
-export async function signInWithGoogleAction(formData: FormData) {
+// Flujo compartido por los dos proveedores. Se extrajo al añadir Apple: el único dato que cambia
+// entre ellos es el nombre del proveedor y el código de error, y tener dos copias del redirect de
+// callback era la forma segura de que una se quedara atrás.
+async function startOAuth(
+  provider: "google" | "apple",
+  formData: FormData,
+  errorCode: string,
+) {
   const next = safeNextPath(formData.get("next"));
   const supabase = await createSupabaseServerClient();
   const origin = await originFromHeaders();
 
   const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
+    provider,
     options: {
       redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
 
   if (error || !data.url) {
-    redirect("/iniciar-sesion?error=google_no_disponible");
+    redirect(`/iniciar-sesion?error=${errorCode}`);
   }
 
   redirect(data.url);
+}
+
+export async function signInWithGoogleAction(formData: FormData) {
+  await startOAuth("google", formData, "google_no_disponible");
+}
+
+/**
+ * Sign in with Apple — obligatorio, no opcional.
+ *
+ * La guideline 4.8 de la App Store exige que cualquier app que ofrezca un servicio de inicio de
+ * sesión de terceros (aquí, Google) ofrezca también una alternativa que limite la recolección al
+ * nombre y el correo, permita mantener el correo en privado y no rastree al usuario con fines
+ * publicitarios. Sign in with Apple cumple las tres; Google no. Sin esto la app se rechaza aunque
+ * todo lo demás esté perfecto.
+ *
+ * Configuración fuera del código (panel de Supabase → Auth → Providers → Apple): Service ID como
+ * client ID, Team ID, Key ID y la clave .p8. Para la app nativa hay que añadir además el bundle ID
+ * a la lista de client IDs autorizados, porque el token que emite `expo-apple-authentication` viene
+ * firmado para el bundle, no para el Service ID de la web.
+ */
+export async function signInWithAppleAction(formData: FormData) {
+  await startOAuth("apple", formData, "apple_no_disponible");
 }
 
 export async function signOutAction() {

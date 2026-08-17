@@ -1,13 +1,17 @@
-import { MapPin, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { formatPriceCents } from "@/lib/format";
 import { quoteBooking } from "@/lib/pricing";
 import { labelFor, TRANSMISSIONS, VEHICLE_TYPES } from "@/lib/vehicle-taxonomy";
 import type { ActiveVehicleListing } from "@/server/vehicles/queries";
 
+/**
+ * Tarjeta vertical del catálogo (handoff §1, paso 4): foto embebida con 14px de aire alrededor,
+ * título y precio en la misma línea base, y una sola línea de metadatos.
+ *
+ * La foto va **dentro** del acolchado, no a sangre: es lo que da el aspecto de objeto plateado
+ * con la foto montada encima, en vez de una imagen con una etiqueta debajo.
+ */
 export function VehicleCard({
   vehicle,
   tripDates,
@@ -26,58 +30,56 @@ export function VehicleCard({
         })
       : null;
 
-  const specs = [
+  const meta = [
+    vehicle.zone,
     labelFor(VEHICLE_TYPES, vehicle.vehicleType),
     labelFor(TRANSMISSIONS, vehicle.transmission),
+    `${vehicle.seats} plazas`,
   ].filter(Boolean);
 
   return (
-    <Link href={`/vehiculos/${vehicle.id}`} className="group block">
-      {/* `rounded-2xl` y sin anillo: en claro el borde competía con la sombra y devolvía el
-          aspecto encajonado. La foto define la tarjeta; la elevación la separa de la página. */}
-      <Card className="gap-0 overflow-hidden rounded-2xl py-0 ring-0 transition-all duration-200 group-hover:-translate-y-1 group-hover:shadow-floating dark:ring-1">
-        <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-          {vehicle.photoUrl ? (
-            <Image
-              src={vehicle.photoUrl}
-              alt={`${vehicle.make} ${vehicle.model}`}
-              fill
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-              Sin foto
-            </div>
-          )}
-          <Badge className="absolute top-3 left-3 bg-background/90 text-foreground shadow-sm">
-            {formatPriceCents(vehicle.dailyPriceCents, vehicle.currency)} / día
-          </Badge>
-        </div>
-        <div className="flex flex-col gap-1 p-4">
-          <span className="font-medium text-card-foreground">
-            {vehicle.make} {vehicle.model} ({vehicle.year})
+    <Link
+      href={`/vehiculos/${vehicle.id}`}
+      data-reveal
+      className="surface group flex flex-col gap-2.75 p-3.5 transition-[transform,box-shadow] duration-300 ease-brand hover:-translate-y-1 hover:shadow-floating"
+    >
+      <div className="h-[170px] overflow-hidden rounded-[13px]">
+        {vehicle.photoUrl ? (
+          <Image
+            src={vehicle.photoUrl}
+            alt={`${vehicle.make} ${vehicle.model}`}
+            width={560}
+            height={340}
+            className="size-full object-cover transition-transform duration-550 ease-brand group-hover:scale-106"
+          />
+        ) : (
+          <div className="surface-photo flex size-full items-center justify-center font-mono text-[11px] text-text-muted">
+            SIN FOTO
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-[17px] font-bold">
+          {vehicle.make} {vehicle.model} · {vehicle.year}
+        </span>
+        <span className="shrink-0 text-[15px]">
+          {formatPriceCents(vehicle.dailyPriceCents, vehicle.currency)}
+          <span className="text-text-muted">/día</span>
+        </span>
+      </div>
+
+      <span className="text-sm text-muted-foreground">{meta.join(" · ")}</span>
+
+      {quote && (
+        <span className="text-sm font-medium text-foreground">
+          {formatPriceCents(quote.subtotalCents, vehicle.currency)} total
+          <span className="font-normal text-muted-foreground">
+            {" "}
+            por {quote.days} {quote.days === 1 ? "día" : "días"}
           </span>
-          <span className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-            {specs.length > 0 ? specs.join(" · ") : vehicle.color}
-            <span aria-hidden>·</span>
-            <Users className="size-3.5" /> {vehicle.seats}
-          </span>
-          {vehicle.zone && (
-            <span className="flex items-center gap-1 text-sm text-muted-foreground">
-              <MapPin className="size-3.5" /> {vehicle.zone}
-            </span>
-          )}
-          {quote && (
-            <span className="mt-1 text-sm font-medium text-foreground">
-              {formatPriceCents(quote.subtotalCents, vehicle.currency)} total
-              <span className="font-normal text-muted-foreground">
-                {" "}
-                por {quote.days} {quote.days === 1 ? "día" : "días"}
-              </span>
-            </span>
-          )}
-        </div>
-      </Card>
+        </span>
+      )}
     </Link>
   );
 }

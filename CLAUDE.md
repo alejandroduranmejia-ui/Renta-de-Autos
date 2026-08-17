@@ -91,46 +91,72 @@ importarse, así que no rompe los tests de Vitest — que es lo que la regla pro
 
 ## Design system
 
-Tokens definidos una vez en `src/app/globals.css`. Los componentes solo referencian nombres de token.
+**Paleta «Plata pulida» — handoff de diseño del 2026-08-16.** Sustituye por completo a la paleta
+azul inspirada en apple.com. Tokens definidos una vez en `src/app/globals.css`; los componentes
+solo referencian nombres de token.
+
+El cambio de fondo: **el diseño nuevo no tiene un color de acento.** La jerarquía la dan el
+grafito (`ink`), el degradado plata de los botones y un verde apagado para los estados de
+confianza. No hay azul en ninguna parte, y `--primary` ya no es un acento — es el extremo oscuro
+del degradado del botón.
 
 | Role | Value (light) | Value (dark) | Used for |
 |---|---|---|---|
-| Primary | `#0071e3` | `#2997ff` | Botones primarios, enlaces, anillo de foco |
-| Background | `#ffffff` | `#000000` | Fondo de página |
-| Surface | `#ffffff` | `#1c1c1e` | Tarjetas, paneles |
-| Border | `#e4e4e7` | `#424245` | Divisores, bordes de input |
-| Muted | `#f5f5f7` | `#1c1c1e` | Fondos de foto ausente, estados hover |
-| Text | `#1d1d1f` | `#f5f5f7` | Cuerpo |
-| Muted text | `#6e6e73` | `#86868b` | Texto secundario |
-| Destructive | `#d70015` | `#ff453a` | Errores, rechazo |
-| Success | `#1d7a46` | `#30d158` | Confirmaciones |
+| Ink | `#2b2e31` | `#eceef0` | Texto principal, superficies oscuras, chips activos |
+| Primary | `#6b747b` | `#8e979e` | Extremo del degradado del botón, anillo de foco |
+| Background | `#f7f8f9` | `#1b1e20` | Plano equivalente al degradado de página |
+| Surface | `#ffffff` | `#2b2e31` | Tarjetas, paneles |
+| Border | `rgb(43 46 49 / .11)` | `rgb(255 255 255 / .12)` | Divisores, bordes de tarjeta |
+| Muted text | `#5c656b` | `#a8b1b7` | Párrafos y texto de apoyo |
+| Tertiary text | `#616a70` | `#b0b8be` | Links de navegación |
+| Label text | `#98a1a8` | `#8b949b` | Etiquetas, metadatos, `.eyebrow` |
+| Success | `#4e6b63` sobre `#e3eaee` | `#9dc0b5` sobre `#2c3a37` | Confianza, verificado |
+| Warn | `#8a6a3f` sobre `#f2ece3` | `#d8b483` sobre `#3a3227` | Riesgo medio (admin) |
+| Danger | `#8a463c` sobre `#f0e2e0` | `#d8a39a` sobre `#3a2b28` | Errores, riesgo alto |
 
-- **Tipografía:** `-apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif` — stack del
-  sistema, sin descarga de fuente por red.
-- **Escala:** 12 / 14 / 16 / 20 / 24 / 32 / 40px para UI general; los momentos "hero" (portada,
-  encabezado de una página de detalle) pueden llevar tipografía `Display` a mayor escala aún
-  (hasta ~64px en desktop) para dar impacto visual — decisión del 2026-08-01, ver nota abajo.
-- **Espaciado:** base 4px — 4, 8, 12, 16, 24, 32, 48, 64, 96. Sin valores arbitrarios.
-- **Radio:** 12px inputs/botones, 20px tarjetas, full (`9999px`) avatares/pills.
-- **Superficies:** toda tarjeta usa la clase `.surface` de `globals.css` — nunca se repite
-  `rounded-2xl border border-border bg-card` en un componente. En claro la separación la da la
-  sombra (`--shadow-raised`), porque `--card` es blanco igual que el fondo; en oscuro una sombra no
-  se ve sobre negro, así que `.surface` la anula y manda el borde. Decisión del 2026-08-07
-  ("dirección B"): una tarjeta gris sobre fondo blanco se lee hundida, una blanca elevada se lee
-  como un objeto.
-- **Elevación:** `0 1px 2px rgba(0,0,0,.04)` reposo, `0 8px 24px rgba(0,0,0,.08)` flotante; hover
-  en tarjetas puede subir un nivel de elevación con una transición suave.
-- **Movimiento:** 200-250ms, `cubic-bezier(.4,0,.2,1)`. Solo `transform`/`opacity`. Respeta
-  `prefers-reduced-motion`.
-- **Layout:** ancho máximo 1120px (6xl en las páginas nuevas de descubrimiento); breakpoints
-  480/768/1024/1280px; mobile-first.
+**Los degradados son el sistema, no un adorno.** Viven como `--gradient-*` y los consumen las
+clases de `@layer components`: `.surface` (tarjeta plata), `.panel` (variante grande), 
+`.surface-dark` (CTA de anfitrión, reserva próxima, sidebar de admin), `.surface-photo`
+(placeholder), `.surface-nav` (velo de la barra), `.rule-brand`.
 
-**Nota (2026-08-01):** la regla original "nada de gradientes decorativos, nada de iconografía
-ilustrativa" (blueprint.md §7) se relaja a pedido explícito del dueño del producto tras ver el
-resultado en producción — lo sintió demasiado plano para convencer a un usuario nuevo. Se permite
-un degradado sutil de marca (blobs difuminados en `--primary`) en secciones "hero" puntuales, y
-tipografía de mayor escala en esos mismos momentos. Sigue sin haber iconografía ilustrativa fuera
-de `lucide-react`, y el resto del sistema (colores, radios, un solo acento azul) no cambia.
+- **Tipografía:** tres familias vía `next/font/google` en `src/app/layout.tsx` — **Instrument
+  Serif** para display (`font-display`, nunca en negritas: el peso lo da el tamaño), **DM Sans**
+  para toda la UI (`font-sans`), **JetBrains Mono** para datos y etiquetas técnicas (`font-mono`).
+  Esto **revoca** la regla de blueprint.md §7 de usar solo el stack del sistema: el diseño es de
+  alta fidelidad y su peso visual depende de Instrument Serif, que no existe en ningún sistema.
+- **Escala:** hero 78px · H1 de pantalla 46px · H1 de confirmación 62px · H2 38–44px · H3 26px ·
+  KPI 38px — todos en Instrument Serif. Precio destacado 34px/700 y título de tarjeta 17–18px/700
+  en DM Sans. Body 15–19px. Etiquetas 11–13px con `letter-spacing:.1em` en versalitas (`.eyebrow`).
+- **Radio:** escala explícita, no derivada — 6 / 10 / 14 (botón) / 16 / 18 (tarjeta) / 20 (panel) /
+  24 (bloque oscuro) / full (pills y avatares).
+- **Superficies:** toda tarjeta usa `.surface`; nunca se repite el degradado a mano. El brillo
+  interior `inset 0 1px 0 rgba(255,255,255,.9)` viaja dentro de `--shadow-raised` porque es lo que
+  da el acabado metálico — sin él la paleta se lee gris y apagada. En oscuro no hay brillo que
+  simular y la sombra no se ve, así que `.surface` la anula y manda el borde.
+- **Movimiento:** curva única `--ease-brand: cubic-bezier(.22,.8,.3,1)`. Entradas de 0.7–1s con
+  retrasos escalonados, reveal al scroll con stagger de 70ms (50ms en filas), contadores con
+  easing `1-(1-p)³` en 1100ms. Loops de marca solo donde el handoff los pone: anillos pulsantes en
+  la tarjeta del hero y `.btn-sheen` en **una** llamada por pantalla. Todo respeta
+  `prefers-reduced-motion`, que cancela la animación en vez de dejar el elemento en su estado
+  inicial.
+- **Robustez del reveal:** `src/components/motion/scroll-reveal.tsx` solo oculta lo que está fuera
+  del viewport al cargar, y un plazo de 2.5s fuerza la visibilidad de todo. Ninguna animación puede
+  dejar texto invisible.
+- **Layout:** clase `.shell` — ancho máximo 1440px con margen de 64px (48px entre 768 y 1280,
+  24px por debajo). Sustituye al `max-w-6xl` anterior: el catálogo de 4 columnas y la vista de
+  resultados no caben en 1120px. Mobile-first; el handoff está dibujado a 1440px fijo, así que
+  cada pantalla se adapta hacia abajo.
+
+**Modo oscuro (decisión del 2026-08-16):** el handoff es solo claro. La variante oscura se deriva
+de sus propias superficies oscuras (`ink-2` → `ink-3`, que el diseño ya usa para el bloque de
+anfitrión y la reserva próxima), así que es el mismo material visto por el otro lado y no una
+paleta inventada. El interruptor y la cookie server-side se conservan.
+
+**Marca (decisión del 2026-08-16):** el prototipo rebrandea todo a «Vuelta» y promete apertura
+digital del vehículo, verificación en 4 minutos y confirmación inmediata. Se adoptó **solo el
+lenguaje visual**: el nombre sigue siendo «Renta de Vehículos» y el copy sigue describiendo lo que
+el producto hace hoy. La tarjeta flotante del hero conserva la composición y los loops del
+prototipo pero habla de identidad verificada, no de abrir el auto con el teléfono.
 
 ## Deployment
 
@@ -147,6 +173,56 @@ cada intento de reserva. El cron solo barre lo que quede. Si el proyecto pasa a 
 
 `vercel.json` es JSON estricto: **no** admite claves de comentario tipo `_comment` dentro de
 `crons`. Cualquier nota va aquí.
+
+### Pagos desde la app (PaymentSheet nativo)
+
+La web paga con **Checkout hospedado**; la app de iPhone con el **PaymentSheet nativo**. Son dos
+caminos distintos hasta el mismo sitio, y comparten deliberadamente la escritura final
+(`applyCheckoutCompletion`) para que no puedan divergir en montos ni en idempotencia.
+
+Dos cosas hay que hacer en el dashboard de Stripe, y sin ellas el flujo móvil falla en silencio:
+
+1. Copiar la **clave publicable** a `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`.
+2. Añadir **`payment_intent.amount_capturable_updated`** a los eventos del destino de webhook.
+   Con `capture_method: manual` ése es el evento que indica "el dinero ya está retenido";
+   `payment_intent.succeeded` solo llegaría tras capturar, que aquí no ocurre.
+
+Si falta el paso 2 el fallo es el peor posible y además silencioso: **se cobra de verdad y la
+reserva se queda en `held` hasta expirar**, así que el usuario ve su dinero retenido y su reserva
+perdida. Al probar con `stripe listen`, incluir ese evento explícitamente.
+
+Nada de esto pasa por compras dentro de la app: rentar un vehículo es un servicio del mundo real y
+la guideline 3.1.5(a) **prohíbe** el IAP en ese caso. Va escrito en las notas de revisión.
+
+### Sign in with Apple (obligatorio para la App Store)
+
+**No es opcional.** La guideline 4.8 se activa en cuanto la app ofrece un login de terceros —aquí,
+Google— y exige ofrecer también una alternativa que limite la recolección al nombre y el correo,
+permita ocultar el correo real y no rastree con fines publicitarios. Sin esto la app se rechaza
+aunque todo lo demás esté perfecto. El botón, además, no puede aparecer **menos prominente** que el
+de Google: por eso los dos viven juntos en `src/components/auth/oauth-buttons.tsx`, con Apple
+primero y el mismo `variant`.
+
+No hay variables de entorno: todo se configura en el panel. Pasos, una vez por entorno:
+
+1. En el **Apple Developer Portal**: crear un App ID, un **Services ID** (será el `client_id` de la
+   web) y una **clave privada `.p8`** con Sign in with Apple habilitado. Anotar Team ID y Key ID.
+2. En el Services ID, registrar como *Return URL* la de Supabase:
+   `https://<proyecto>.supabase.co/auth/v1/callback` — **no** la de esta app. El intercambio lo hace
+   Supabase; nuestro `/auth/callback` solo recibe la redirección final con el `code`.
+3. En **Supabase → Authentication → Providers → Apple**: pegar Services ID, Team ID, Key ID y el
+   contenido del `.p8`.
+4. **Para la app de iPhone**, añadir además el **bundle ID** a la lista de client IDs autorizados
+   del mismo proveedor. El token que emite `expo-apple-authentication` viene firmado para el bundle,
+   no para el Services ID de la web, y sin esto el login nativo falla con un error de audiencia que
+   no dice nada útil.
+
+**La trampa que cuesta tiempo:** Apple manda el nombre del usuario **solo en la primera
+autorización**, y solo si la persona acepta compartirlo. No hay forma de volver a pedirlo. Por eso
+`deriveDisplayName` (`src/server/auth/display-name.ts`) nunca cae al correo —`fullName` es público y
+se ve en la ficha del anfitrión y en el chat— y por eso `/cuenta` deja corregir el nombre. Para
+probar de nuevo el flujo de primera autorización hay que revocar la app en
+*appleid.apple.com → Iniciar sesión con Apple*.
 
 ### Rol de base de datos de la aplicación (`app_user`)
 
@@ -188,6 +264,7 @@ compartida, no una por usuario. Sin él, la política de `messages` —escrita p
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | `src/server/auth/*` | Panel de Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | yes | `src/lib/storage.ts` | Panel de Supabase |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | yes | `src/server/payments/*` | Dashboard de Stripe |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | no | `src/server/payments/payment-intent.ts` | Dashboard de Stripe — **obligatoria para la app de iPhone**; sin ella `/api/v1/reservas/[id]/pago` responde 503 con el motivo |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | no | `src/app/api/webhooks/stripe/route.ts` | Dashboard de Stripe — solo si el destino de "Cuentas conectadas" está separado del de "Tu cuenta" |
 | `RESEND_API_KEY` | yes | Envío de correo | Dashboard de Resend |
 | `CRON_SECRET` | yes | `src/app/api/cron/*` | Generado, valor aleatorio |

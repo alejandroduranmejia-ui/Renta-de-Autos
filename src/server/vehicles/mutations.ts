@@ -11,7 +11,7 @@ import {
   TRANSMISSION_KEYS,
   VEHICLE_TYPE_KEYS,
 } from "@/lib/vehicle-taxonomy";
-import { requireAdmin, requireUser } from "@/server/auth/guards";
+import { requireActiveUser, requireAdmin } from "@/server/auth/guards";
 import {
   activateVehicleCore,
   addVehicleDocumentCore,
@@ -54,7 +54,7 @@ function optional(formData: FormData, key: string) {
 }
 
 export async function createVehicle(formData: FormData) {
-  const actor = await requireUser();
+  const actor = await requireActiveUser();
   const parsed = createSchema.parse({
     make: formData.get("make"),
     model: formData.get("model"),
@@ -80,13 +80,13 @@ export async function createVehicle(formData: FormData) {
 }
 
 export async function deactivateVehicle(formData: FormData) {
-  const actor = await requireUser();
+  const actor = await requireActiveUser();
   const vehicleId = z.string().uuid().parse(formData.get("vehicleId"));
   await deactivateVehicleCore(actor, vehicleId);
 }
 
 export async function activateVehicle(formData: FormData) {
-  const actor = await requireUser();
+  const actor = await requireActiveUser();
   const vehicleId = z.string().uuid().parse(formData.get("vehicleId"));
   const result = await activateVehicleCore(actor, vehicleId);
   if (!result.ok) {
@@ -95,7 +95,7 @@ export async function activateVehicle(formData: FormData) {
 }
 
 export async function addVehiclePhoto(formData: FormData) {
-  const actor = await requireUser();
+  const actor = await requireActiveUser();
   // Subidas de foto: 30 archivos cada 10 minutos por usuario. El input es `multiple`, así que
   // el límite cuenta envíos, no archivos — suficiente para un lote grande, no para un bucle.
   const rate = await checkAndIncrement(`fotos:${actor.id}`, 30, 600);
@@ -135,7 +135,7 @@ export async function addVehiclePhoto(formData: FormData) {
 const documentTypeSchema = z.enum(["tarjeta_circulacion", "poliza_seguro"]);
 
 export async function addVehicleDocument(formData: FormData) {
-  const actor = await requireUser();
+  const actor = await requireActiveUser();
   const vehicleId = z.string().uuid().parse(formData.get("vehicleId"));
   const documentType = documentTypeSchema.parse(formData.get("documentType"));
   const file = formData.get("file") as File | null;
@@ -160,7 +160,7 @@ export async function addVehicleDocument(formData: FormData) {
 }
 
 export async function updateVehicle(formData: FormData) {
-  const actor = await requireUser();
+  const actor = await requireActiveUser();
   const vehicleId = z.string().uuid().parse(formData.get("vehicleId"));
   const parsed = createSchema.partial().parse({
     make: optional(formData, "make"),
@@ -193,7 +193,7 @@ const blockDatesSchema = z.object({
 });
 
 export async function blockVehicleDates(formData: FormData) {
-  const actor = await requireUser();
+  const actor = await requireActiveUser();
   const parsed = blockDatesSchema.parse({
     vehicleId: formData.get("vehicleId"),
     from: formData.get("from"),
@@ -205,7 +205,7 @@ export async function blockVehicleDates(formData: FormData) {
 }
 
 export async function unblockVehicleDates(formData: FormData) {
-  const actor = await requireUser();
+  const actor = await requireActiveUser();
   const vehicleId = z.string().uuid().parse(formData.get("vehicleId"));
   const exceptionId = z.string().uuid().parse(formData.get("exceptionId"));
   await unblockVehicleDatesCore(actor, vehicleId, exceptionId);

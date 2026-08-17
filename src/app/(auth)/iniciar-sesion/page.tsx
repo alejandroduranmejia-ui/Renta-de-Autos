@@ -1,19 +1,19 @@
 import Link from "next/link";
+import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { safeNextPath } from "@/lib/safe-redirect";
-import {
-  signInWithGoogleAction,
-  signInWithPasswordAction,
-} from "@/server/auth/actions";
+import { signInWithPasswordAction } from "@/server/auth/actions";
 
 const ERROR_MESSAGES: Record<string, string> = {
   datos_invalidos: "Revisa el correo y la contraseña.",
   credenciales_invalidas: "Correo o contraseña incorrectos.",
   google_no_disponible:
     "El inicio de sesión con Google no está disponible ahora mismo.",
+  apple_no_disponible:
+    "El inicio de sesión con Apple no está disponible ahora mismo.",
   confirmacion_invalida: "El link de confirmación no es válido o ya expiró.",
 };
 
@@ -31,13 +31,15 @@ export default async function IniciarSesionPage({
 
   return (
     <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-6 py-24">
-      <Card className="p-2">
+      <Card className="p-3">
         <CardHeader>
-          <CardTitle className="text-2xl">Iniciar sesión</CardTitle>
+          <CardTitle className="font-display text-[32px] font-normal">
+            Iniciar sesión
+          </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
           {error && (
-            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <p className="rounded-md bg-danger-bg px-3.5 py-2.5 text-sm text-danger">
               {ERROR_MESSAGES[error] ?? "Ocurrió un error, intenta de nuevo."}
             </p>
           )}
@@ -61,7 +63,7 @@ export default async function IniciarSesionPage({
                 minLength={6}
               />
             </div>
-            <Button type="submit" className="mt-2 h-10">
+            <Button type="submit" size="lg" className="mt-2 w-full">
               Iniciar sesión
             </Button>
           </form>
@@ -71,16 +73,14 @@ export default async function IniciarSesionPage({
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <form action={signInWithGoogleAction}>
-            <input type="hidden" name="next" value={next} />
-            <Button type="submit" variant="outline" className="h-10 w-full">
-              Continuar con Google
-            </Button>
-          </form>
+          <OAuthButtons next={next} />
 
           <p className="text-center text-sm text-muted-foreground">
             ¿No tienes cuenta?{" "}
-            <Link href="/registro" className="text-primary hover:underline">
+            <Link
+              href="/registro"
+              className="text-foreground underline-offset-4 hover:underline"
+            >
               Regístrate
             </Link>
           </p>

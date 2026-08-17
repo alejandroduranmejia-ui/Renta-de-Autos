@@ -40,27 +40,25 @@ export default function PublicaTuVehiculoPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-14 px-6 py-20">
       <section className="flex flex-col items-center gap-6 text-center">
-        <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-balance text-foreground sm:text-5xl">
+        <h1 className="max-w-2xl font-display text-[44px] leading-[1.05] text-balance sm:text-[62px]">
           Tu vehículo puede pagarse solo.
         </h1>
         <p className="max-w-lg text-lg text-muted-foreground text-balance">
           Pon tu vehículo a rentar entre personas verificadas de tu ciudad. Tú
           fijas el precio por día y decides qué fechas aceptas.
         </p>
-        <Button size="lg" asChild className="h-11 px-6 text-base">
+        <Button size="xl" asChild className="btn-sheen">
           <Link href="/mis-vehiculos/nuevo">Publicar mi vehículo</Link>
         </Button>
       </section>
 
       <section className="flex flex-col gap-6">
-        <h2 className="text-xl font-semibold text-foreground">
-          Qué necesitas para empezar
-        </h2>
+        <h2 className="font-display text-[30px]">Qué necesitas para empezar</h2>
         <ul className="flex flex-col gap-5">
           {REQUIREMENTS.map((item) => (
             <li key={item.title} className="flex gap-4">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10">
-                <item.icon className="size-5 text-primary" />
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-success-bg">
+                <item.icon className="size-5 text-success" />
               </div>
               <div className="flex flex-col gap-1">
                 <h3 className="font-medium text-foreground">{item.title}</h3>
@@ -75,9 +73,7 @@ export default function PublicaTuVehiculoPage() {
 
       <section className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold text-foreground">
-            Cuánto podrías recibir
-          </h2>
+          <h2 className="font-display text-[30px]">Cuánto podrías recibir</h2>
           <p className="text-sm text-muted-foreground">
             Mueve los controles con tu precio y los días que estarías dispuesto
             a rentar.
@@ -87,7 +83,7 @@ export default function PublicaTuVehiculoPage() {
       </section>
 
       <section className="flex flex-col gap-3 surface p-6">
-        <h2 className="font-medium text-card-foreground">Cuánto cobramos</h2>
+        <h2 className="text-[18px] font-bold">Cuánto cobramos</h2>
         <p className="text-sm text-muted-foreground">
           La plataforma retiene un {commissionPercent}% de cada renta. Publicar
           es gratis y no hay cuota mensual — si tu vehículo no se renta, no
@@ -96,10 +92,8 @@ export default function PublicaTuVehiculoPage() {
       </section>
 
       <section className="flex flex-col items-center gap-4 text-center">
-        <h2 className="text-xl font-semibold text-foreground">
-          ¿Listo para publicar?
-        </h2>
-        <Button size="lg" asChild className="h-11 px-6 text-base">
+        <h2 className="font-display text-[30px]">¿Listo para publicar?</h2>
+        <Button size="xl" asChild className="btn-sheen">
           <Link href="/mis-vehiculos/nuevo">Publicar mi vehículo</Link>
         </Button>
       </section>

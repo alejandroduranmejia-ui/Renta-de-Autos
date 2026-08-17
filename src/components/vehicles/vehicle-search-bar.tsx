@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarIcon, Search, SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import type { DateRange } from "react-day-picker";
@@ -23,6 +23,12 @@ import {
 function formatShort(date: Date) {
   return date.toLocaleDateString("es-CO", { day: "numeric", month: "short" });
 }
+
+// Casilla presentada como píldora (handoff §2: la barra de filtros son chips, no casillas). El
+// `input` sigue existiendo y conserva su nombre, así que el formulario GET no cambia de contrato:
+// solo se esconde visualmente y el estado marcado se pinta con `has-[:checked]`.
+const CHIP_CHECKBOX =
+  "cursor-pointer rounded-full border border-border-strong px-4 py-2 text-sm text-muted-foreground transition-colors select-none hover:border-foreground/40 has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-[#f7f8f9] dark:has-[:checked]:border-foreground dark:has-[:checked]:bg-foreground dark:has-[:checked]:text-background";
 
 export type SearchBarValues = {
   from?: string;
@@ -67,53 +73,50 @@ export function VehicleSearchBar({
   );
 
   return (
-    <form
-      action="/vehiculos"
-      method="get"
-      className="flex flex-col gap-4 surface p-4"
-    >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
-        <div className="flex flex-1 flex-col gap-1.5">
-          <Label htmlFor="zone" className="text-xs text-muted-foreground">
-            Zona
-          </Label>
-          <select
-            id="zone"
-            name="zone"
-            defaultValue={values.zone ?? ""}
-            className="h-9 rounded-lg border border-input bg-transparent px-3 text-sm"
-          >
-            <option value="">Toda la ciudad</option>
-            {zones.map((zone) => (
-              <option key={zone} value={zone}>
-                {zone}
-              </option>
-            ))}
-          </select>
-        </div>
+    <form action="/vehiculos" method="get" className="flex flex-col gap-4">
+      {/* Buscador colapsado del handoff (§2): dos campos y la acción, dentro de una caja plata
+          de radio 14 con divisor de 1px. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="surface flex flex-1 flex-wrap items-stretch gap-0.5 rounded-lg p-1.5 shadow-none">
+          <label className="flex cursor-pointer flex-col gap-0.5 px-4.5 py-2">
+            <span className="eyebrow text-[11px]">Dónde</span>
+            <select
+              name="zone"
+              defaultValue={values.zone ?? ""}
+              className="cursor-pointer border-0 bg-transparent text-[15px] outline-none"
+            >
+              <option value="">Toda la ciudad</option>
+              {zones.map((zone) => (
+                <option key={zone} value={zone}>
+                  {zone}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <div className="flex flex-col gap-1.5">
-          <Label className="text-xs text-muted-foreground">Fechas</Label>
+          <div className="my-1.5 hidden w-px bg-border sm:block" />
+
           <Popover>
             <PopoverTrigger asChild>
-              <Button
+              <button
                 type="button"
-                variant="outline"
-                className="justify-start font-normal sm:w-56"
+                className="flex flex-col gap-0.5 px-4.5 py-2 text-left"
               >
-                <CalendarIcon className="size-4" />
-                {range?.from ? (
-                  range.to ? (
-                    <>
-                      {formatShort(range.from)} – {formatShort(range.to)}
-                    </>
+                <span className="eyebrow text-[11px]">Cuándo</span>
+                <span className="text-[15px]">
+                  {range?.from ? (
+                    range.to ? (
+                      <>
+                        {formatShort(range.from)} – {formatShort(range.to)}
+                      </>
+                    ) : (
+                      formatShort(range.from)
+                    )
                   ) : (
-                    formatShort(range.from)
-                  )
-                ) : (
-                  "Cuándo"
-                )}
-              </Button>
+                    "Cualquier fecha"
+                  )}
+                </span>
+              </button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-auto p-0">
               <Calendar
@@ -125,122 +128,131 @@ export function VehicleSearchBar({
               />
             </PopoverContent>
           </Popover>
+
           {range?.from && (
             <input type="hidden" name="from" value={toIsoDate(range.from)} />
           )}
           {range?.to && (
             <input type="hidden" name="to" value={toIsoDate(range.to)} />
           )}
+
+          <div className="flex items-center pl-2">
+            <Button type="submit" size="lg">
+              Actualizar
+            </Button>
+          </div>
         </div>
 
-        <div className="flex gap-2">
-          <Button type="submit" className="gap-1.5">
-            <Search className="size-4" />
-            Buscar
+        <Button
+          type="button"
+          variant="outline"
+          size="pill"
+          aria-expanded={showAdvanced}
+          onClick={() => setShowAdvanced((open) => !open)}
+        >
+          <SlidersHorizontal className="size-4" />
+          Más filtros
+        </Button>
+
+        {hasFilters && (
+          <Button type="button" variant="ghost" size="pill" asChild>
+            <Link href="/vehiculos">
+              <X className="size-4" />
+              Limpiar
+            </Link>
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-expanded={showAdvanced}
-            aria-label="Más filtros"
-            onClick={() => setShowAdvanced((open) => !open)}
-          >
-            <SlidersHorizontal className="size-4" />
-          </Button>
-          {hasFilters && (
-            <Button type="button" variant="ghost" size="icon" asChild>
-              <Link href="/vehiculos" aria-label="Limpiar filtros">
-                <X className="size-4" />
-              </Link>
-            </Button>
-          )}
-        </div>
+        )}
       </div>
 
       {showAdvanced && (
-        <div className="grid grid-cols-2 gap-4 border-t border-border pt-4 sm:grid-cols-3 lg:grid-cols-5">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="minPrice" className="text-xs text-muted-foreground">
-              Precio mín. / día
-            </Label>
-            <Input
-              id="minPrice"
-              name="minPrice"
-              type="number"
-              min={0}
-              placeholder="$0"
-              defaultValue={values.minPrice}
-            />
+        <div className="surface flex flex-col gap-6 p-5.5">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="flex flex-col gap-1.5">
+              <Label
+                htmlFor="minPrice"
+                className="eyebrow text-[11px] font-normal"
+              >
+                Precio mín. / día
+              </Label>
+              <Input
+                id="minPrice"
+                name="minPrice"
+                type="number"
+                min={0}
+                placeholder="$0"
+                defaultValue={values.minPrice}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label
+                htmlFor="maxPrice"
+                className="eyebrow text-[11px] font-normal"
+              >
+                Precio máx. / día
+              </Label>
+              <Input
+                id="maxPrice"
+                name="maxPrice"
+                type="number"
+                min={0}
+                placeholder="Sin límite"
+                defaultValue={values.maxPrice}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label
+                htmlFor="minSeats"
+                className="eyebrow text-[11px] font-normal"
+              >
+                Puestos mínimos
+              </Label>
+              <Input
+                id="minSeats"
+                name="minSeats"
+                type="number"
+                min={1}
+                max={20}
+                placeholder="Cualquiera"
+                defaultValue={values.minSeats}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label
+                htmlFor="transmission"
+                className="eyebrow text-[11px] font-normal"
+              >
+                Transmisión
+              </Label>
+              <select
+                id="transmission"
+                name="transmission"
+                defaultValue={values.transmission ?? ""}
+                className="h-10 rounded-md border border-input bg-transparent px-3 text-sm"
+              >
+                <option value="">Cualquiera</option>
+                {Object.entries(TRANSMISSIONS).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="maxPrice" className="text-xs text-muted-foreground">
-              Precio máx. / día
-            </Label>
-            <Input
-              id="maxPrice"
-              name="maxPrice"
-              type="number"
-              min={0}
-              placeholder="Sin límite"
-              defaultValue={values.maxPrice}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="minSeats" className="text-xs text-muted-foreground">
-              Puestos mínimos
-            </Label>
-            <Input
-              id="minSeats"
-              name="minSeats"
-              type="number"
-              min={1}
-              max={20}
-              placeholder="Cualquiera"
-              defaultValue={values.minSeats}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label
-              htmlFor="transmission"
-              className="text-xs text-muted-foreground"
-            >
-              Transmisión
-            </Label>
-            <select
-              id="transmission"
-              name="transmission"
-              defaultValue={values.transmission ?? ""}
-              className="h-9 rounded-lg border border-input bg-transparent px-3 text-sm"
-            >
-              <option value="">Cualquiera</option>
-              {Object.entries(TRANSMISSIONS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <fieldset className="col-span-2 flex flex-col gap-2 sm:col-span-3 lg:col-span-5">
-            <legend className="mb-1 text-xs text-muted-foreground">
-              Tipo de vehículo
-            </legend>
-            <div className="flex flex-wrap gap-x-4 gap-y-2">
+          <fieldset className="flex flex-col gap-2.5">
+            <legend className="eyebrow mb-2">Tipo de vehículo</legend>
+            <div className="flex flex-wrap gap-2.25">
               {Object.entries(VEHICLE_TYPES).map(([key, label]) => (
-                <label
-                  key={key}
-                  className="flex items-center gap-1.5 text-sm text-foreground"
-                >
+                <label key={key} className={CHIP_CHECKBOX}>
                   <input
                     type="checkbox"
                     name="vehicleType"
                     value={key}
                     defaultChecked={values.vehicleType?.includes(key)}
-                    className="size-4 accent-primary"
+                    className="sr-only"
                   />
                   {label}
                 </label>
@@ -248,22 +260,17 @@ export function VehicleSearchBar({
             </div>
           </fieldset>
 
-          <fieldset className="col-span-2 flex flex-col gap-2 sm:col-span-3 lg:col-span-5">
-            <legend className="mb-1 text-xs text-muted-foreground">
-              Combustible
-            </legend>
-            <div className="flex flex-wrap gap-x-4 gap-y-2">
+          <fieldset className="flex flex-col gap-2.5">
+            <legend className="eyebrow mb-2">Combustible</legend>
+            <div className="flex flex-wrap gap-2.25">
               {Object.entries(FUEL_TYPES).map(([key, label]) => (
-                <label
-                  key={key}
-                  className="flex items-center gap-1.5 text-sm text-foreground"
-                >
+                <label key={key} className={CHIP_CHECKBOX}>
                   <input
                     type="checkbox"
                     name="fuelType"
                     value={key}
                     defaultChecked={values.fuelType?.includes(key)}
-                    className="size-4 accent-primary"
+                    className="sr-only"
                   />
                   {label}
                 </label>

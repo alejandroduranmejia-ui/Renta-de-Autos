@@ -1,13 +1,6 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { initials } from "@/lib/format";
 import type { VehicleHost } from "@/server/vehicles/queries";
-
-function initials(fullName: string) {
-  return fullName
-    .split(" ")
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 function memberSinceLabel(date: Date) {
   return new Intl.DateTimeFormat("es-CO", {
@@ -28,7 +21,7 @@ export function HostCard({ host }: { host: VehicleHost }) {
   // para que el anfitrión y los sellos de verificación se lean como una sola unidad.
   return (
     <div className="flex items-center gap-4">
-      <Avatar className="size-14">
+      <Avatar className="size-16">
         {host.avatarUrl && <AvatarImage src={host.avatarUrl} alt="" />}
         <AvatarFallback>{initials(host.fullName)}</AvatarFallback>
       </Avatar>

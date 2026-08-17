@@ -50,6 +50,20 @@
       "when": 1786220370366,
       "tag": "0006_app_role_least_privilege",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1786221939214,
+      "tag": "0007_romantic_scorpion",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1786225293221,
+      "tag": "0008_unique_abomination",
+      "breakpoints": true
     }
   ]
 }

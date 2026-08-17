@@ -7,9 +7,7 @@ import { createVehicle } from "@/server/vehicles/mutations";
 export default function NuevoVehiculoPage() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <h1 className="text-xl font-semibold text-foreground">
-        Publicar vehículo
-      </h1>
+      <h1 className="font-display text-[30px]">Publicar vehículo</h1>
       <form action={createVehicle} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="make">Marca</Label>

@@ -75,7 +75,7 @@ export function EarningsCalculator() {
         </div>
         <div className="flex items-baseline justify-between border-t border-border pt-3">
           <dt className="font-medium text-card-foreground">Recibes al mes</dt>
-          <dd className="text-2xl font-semibold text-card-foreground">
+          <dd className="font-display text-[34px]">
             {formatPriceCents(netCents, CURRENCY)}
           </dd>
         </div>

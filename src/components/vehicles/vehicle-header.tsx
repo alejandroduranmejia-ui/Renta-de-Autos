@@ -1,4 +1,5 @@
-import { Car, Cog, Fuel, MapPin, Palette, Users } from "lucide-react";
+import { MapPin } from "lucide-react";
+import { Chip } from "@/components/ui/chip";
 import {
   FUEL_TYPES,
   labelFor,
@@ -7,48 +8,48 @@ import {
 } from "@/lib/vehicle-taxonomy";
 import type { VehicleDetail } from "@/server/vehicles/queries";
 
-// Chips de especificaciones al estilo de la ficha de Turo. Los campos de la migración 0004 son
-// nullable, así que cada chip solo aparece si el dueño declaró el dato — nunca "Sin especificar".
+// Título en Instrument Serif 46px + fila de chips de características (handoff §3). Los campos de
+// la migración 0004 son nullable, así que cada chip solo aparece si el dueño declaró el dato —
+// nunca "Sin especificar". El handoff no lleva iconos dentro de los chips (§Assets: iconografía
+// mínima), así que aquí tampoco.
 export function VehicleHeader({ vehicle }: { vehicle: VehicleDetail }) {
   const chips = [
-    { icon: Palette, value: vehicle.color },
-    { icon: Users, value: `${vehicle.seats} puestos` },
-    { icon: Car, value: labelFor(VEHICLE_TYPES, vehicle.vehicleType) },
-    { icon: Cog, value: labelFor(TRANSMISSIONS, vehicle.transmission) },
-    { icon: Fuel, value: labelFor(FUEL_TYPES, vehicle.fuelType) },
-  ].filter((chip): chip is { icon: typeof Car; value: string } =>
-    Boolean(chip.value),
-  );
+    vehicle.color,
+    `${vehicle.seats} puestos`,
+    labelFor(VEHICLE_TYPES, vehicle.vehicleType),
+    labelFor(TRANSMISSIONS, vehicle.transmission),
+    labelFor(FUEL_TYPES, vehicle.fuelType),
+  ].filter(Boolean);
 
   return (
-    <div>
-      <h1 className="text-2xl font-semibold text-foreground">
-        {vehicle.make} {vehicle.model} ({vehicle.year})
-      </h1>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2.5">
+        <h1
+          data-reveal
+          className="font-display text-[34px] leading-[1.05] sm:text-[46px]"
+        >
+          {vehicle.make} {vehicle.model} · {vehicle.year}
+        </h1>
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        {chips.map((chip) => (
-          <span
-            key={chip.value}
-            className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm text-muted-foreground"
-          >
-            <chip.icon className="size-3.5" />
-            {chip.value}
-          </span>
-        ))}
+        {vehicle.zone && (
+          <p className="flex items-start gap-1.5 text-base text-muted-foreground">
+            <MapPin className="mt-1 size-4 shrink-0" />
+            <span>
+              Se entrega en {vehicle.zone}
+              {vehicle.pickupNotes && ` — ${vehicle.pickupNotes}`}
+              {/* Zona aproximada, nunca la dirección exacta antes de reservar: eso se acuerda por
+                  el chat de la reserva, igual que en Turo. */}
+            </span>
+          </p>
+        )}
       </div>
 
-      {vehicle.zone && (
-        <p className="mt-4 flex items-start gap-1.5 text-sm text-muted-foreground">
-          <MapPin className="mt-0.5 size-4 shrink-0" />
-          <span>
-            Se entrega en {vehicle.zone}
-            {vehicle.pickupNotes && ` — ${vehicle.pickupNotes}`}
-            {/* Zona aproximada, nunca la dirección exacta antes de reservar: eso se acuerda por
-                el chat de la reserva, igual que en Turo. */}
-          </span>
-        </p>
-      )}
+      <div className="flex flex-wrap gap-2.5">
+        {chips.map((chip) => (
+          <Chip key={chip}>{chip}</Chip>
+        ))}
+        <Chip variant="success">Documentos verificados</Chip>
+      </div>
     </div>
   );
 }
