@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import {
@@ -12,6 +12,7 @@ import {
   activateVehicleCore,
   createVehicleCore,
   deactivateVehicleCore,
+  deleteVehiclePhotoCore,
   MIN_PHOTOS_TO_ACTIVATE,
   updateVehicleCore,
 } from "@/server/vehicles/service";
@@ -177,5 +178,136 @@ describe("vehicle CRUD", () => {
       .from(vehicles)
       .where(eq(vehicles.id, created.id));
     expect(unchanged.dailyPriceCents).toBe(80_000);
+  });
+});
+
+describe("borrado de fotos de vehículo", () => {
+  const ownerId = "dddddddd-0000-0000-0000-000000000011";
+  const otherId = "dddddddd-0000-0000-0000-000000000012";
+
+  afterAll(async () => {
+    // Las fotos primero: `vehicle_photos` referencia a `vehicles` y la FK no borra en cascada.
+    const mios = await db
+      .select({ id: vehicles.id })
+      .from(vehicles)
+      .where(eq(vehicles.ownerId, ownerId));
+    for (const { id } of mios) {
+      await db.delete(vehiclePhotos).where(eq(vehiclePhotos.vehicleId, id));
+    }
+    await db.delete(vehicles).where(eq(vehicles.ownerId, ownerId));
+    await db.delete(users).where(eq(users.id, ownerId));
+    await db.delete(users).where(eq(users.id, otherId));
+  });
+
+  /** Vehículo con `count` fotos en posiciones 0..count-1. */
+  async function crearConFotos(count: number, plate: string) {
+    const created = await createVehicleCore(
+      { id: ownerId },
+      {
+        make: "Toyota",
+        model: "Corolla",
+        year: 2022,
+        plate,
+        color: "Blanco",
+        seats: 5,
+        dailyPriceCents: 90_000,
+      },
+    );
+    await db.insert(vehiclePhotos).values(
+      Array.from({ length: count }, (_, index) => ({
+        vehicleId: created.id,
+        storagePath: `${created.id}/foto-${index}.jpg`,
+        position: index,
+      })),
+    );
+    return created;
+  }
+
+  const fotosDe = (vehicleId: string) =>
+    db
+      .select()
+      .from(vehiclePhotos)
+      .where(eq(vehiclePhotos.vehicleId, vehicleId))
+      .orderBy(asc(vehiclePhotos.position));
+
+  it("borra la portada y renumera las restantes desde 0, sin dejar huecos", async () => {
+    await db.insert(users).values({
+      id: ownerId,
+      email: `${ownerId}@test.local`,
+      fullName: "Owner",
+    });
+    const created = await crearConFotos(3, "TSTD01");
+    const [portada, ...resto] = await fotosDe(created.id);
+
+    const result = await deleteVehiclePhotoCore(
+      { id: ownerId },
+      created.id,
+      portada.id,
+    );
+    expect(result).toEqual({ ok: true });
+
+    const quedan = await fotosDe(created.id);
+    expect(quedan.map((p) => p.id)).toEqual(resto.map((p) => p.id));
+    // Lo que de verdad protege este test: sin renumerar, `addVehiclePhotoCore` asignaría
+    // `position: 2` contando las que quedan y colisionaría con la que ya tiene esa posición.
+    expect(quedan.map((p) => p.position)).toEqual([0, 1]);
+  });
+
+  it("no deja que otro usuario borre una foto ajena, y no escribe nada", async () => {
+    await db.insert(users).values({
+      id: otherId,
+      email: `${otherId}@test.local`,
+      fullName: "Other",
+    });
+    const created = await crearConFotos(3, "TSTD02");
+    const [portada] = await fotosDe(created.id);
+
+    await expect(
+      deleteVehiclePhotoCore({ id: otherId }, created.id, portada.id),
+    ).rejects.toBeInstanceOf(NotFoundError);
+
+    expect(await fotosDe(created.id)).toHaveLength(3);
+  });
+
+  it("rechaza el borrado si la publicación activa quedaría bajo el mínimo", async () => {
+    const created = await crearConFotos(MIN_PHOTOS_TO_ACTIVATE, "TSTD03");
+    await db
+      .update(vehicles)
+      .set({ status: "active" })
+      .where(eq(vehicles.id, created.id));
+    const [portada] = await fotosDe(created.id);
+
+    const result = await deleteVehiclePhotoCore(
+      { id: ownerId },
+      created.id,
+      portada.id,
+    );
+    expect(result).toEqual({ ok: false, reason: "would_break_minimum" });
+    expect(await fotosDe(created.id)).toHaveLength(MIN_PHOTOS_TO_ACTIVATE);
+  });
+
+  it("sí permite borrar en un vehículo inactivo aunque quede bajo el mínimo", async () => {
+    const created = await crearConFotos(MIN_PHOTOS_TO_ACTIVATE, "TSTD04");
+    const [portada] = await fotosDe(created.id);
+
+    const result = await deleteVehiclePhotoCore(
+      { id: ownerId },
+      created.id,
+      portada.id,
+    );
+    expect(result).toEqual({ ok: true });
+    expect(await fotosDe(created.id)).toHaveLength(MIN_PHOTOS_TO_ACTIVATE - 1);
+  });
+
+  it("devuelve 404 si la foto es de otro vehículo del mismo dueño", async () => {
+    const uno = await crearConFotos(2, "TSTD05");
+    const dos = await crearConFotos(2, "TSTD06");
+    const [ajena] = await fotosDe(dos.id);
+
+    await expect(
+      deleteVehiclePhotoCore({ id: ownerId }, uno.id, ajena.id),
+    ).rejects.toBeInstanceOf(NotFoundError);
+
+    expect(await fotosDe(dos.id)).toHaveLength(2);
   });
 });

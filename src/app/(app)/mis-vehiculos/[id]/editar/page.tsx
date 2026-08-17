@@ -1,4 +1,5 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -23,12 +24,14 @@ import {
   vehiclePhotos,
   vehicles,
 } from "@/lib/db/schema";
+import { getPublicPhotoUrl } from "@/lib/storage";
 import { requireUser } from "@/server/auth/guards";
 import {
   activateVehicle,
   addVehicleDocument,
   addVehiclePhoto,
   deactivateVehicle,
+  deleteVehiclePhoto,
   updateVehicle,
 } from "@/server/vehicles/mutations";
 import {
@@ -43,6 +46,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   payouts_not_enabled:
     "Tu cuenta de pagos todavía no está lista para recibir transferencias.",
   photos_missing: `Necesitas al menos ${MIN_PHOTOS_TO_ACTIVATE} fotos para activar la publicación.`,
+  would_break_minimum: `No puedes borrar esa foto: la publicación está activa y quedaría con menos de ${MIN_PHOTOS_TO_ACTIVATE}. Sube la nueva primero, o desactiva la publicación.`,
   archivo_requerido: "Selecciona un archivo.",
   archivo_vacio: "El archivo está vacío.",
   archivo_muy_grande: "El archivo supera los 10 MB.",
@@ -80,10 +84,13 @@ export default async function EditarVehiculoPage({
     notFound();
   }
 
+  // Ordenadas por `position`: la primera es la que sale de portada en el catálogo y en la ficha,
+  // así que el dueño tiene que poder ver cuál es y cambiarla.
   const photos = await db
     .select()
     .from(vehiclePhotos)
-    .where(eq(vehiclePhotos.vehicleId, id));
+    .where(eq(vehiclePhotos.vehicleId, id))
+    .orderBy(asc(vehiclePhotos.position));
   const documents = await db
     .select()
     .from(vehicleDocuments)
@@ -170,7 +177,45 @@ export default async function EditarVehiculoPage({
       <Separator />
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium text-foreground">Fotos ({photos.length})</h2>
+        <h2 className="font-display text-[24px]">Fotos ({photos.length})</h2>
+
+        {photos.length > 0 && (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {photos.map((photo, index) => (
+              <li key={photo.id} className="surface flex flex-col gap-2 p-2">
+                <div className="relative h-28 overflow-hidden rounded-md">
+                  <Image
+                    src={getPublicPhotoUrl(photo.storagePath)}
+                    alt=""
+                    fill
+                    sizes="(max-width: 640px) 50vw, 33vw"
+                    className="object-cover"
+                  />
+                  {/* Cuál es la portada no era visible en ningún sitio, y es la que decide qué
+                      ve la gente en el catálogo. */}
+                  {index === 0 && (
+                    <span className="absolute top-1.5 left-1.5 rounded-full bg-ink px-2 py-0.5 text-[11px] text-[#f7f8f9]">
+                      Portada
+                    </span>
+                  )}
+                </div>
+                <form action={deleteVehiclePhoto}>
+                  <input type="hidden" name="vehicleId" value={vehicle.id} />
+                  <input type="hidden" name="photoId" value={photo.id} />
+                  <Button
+                    type="submit"
+                    variant="destructive"
+                    size="sm"
+                    className="w-full"
+                  >
+                    Borrar
+                  </Button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+
         <form action={addVehiclePhoto} className="flex flex-col gap-2">
           <input type="hidden" name="vehicleId" value={vehicle.id} />
           <Input type="file" name="file" accept="image/*" multiple required />

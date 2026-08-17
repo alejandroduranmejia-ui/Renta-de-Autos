@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { utcDayBounds } from "@/lib/date";
 import { db } from "@/lib/db";
 import {
@@ -11,7 +11,11 @@ import {
   vehicles,
 } from "@/lib/db/schema";
 import { findObjectionableTerm } from "@/lib/moderation/filter";
-import { uploadPrivate, uploadPublicPhoto } from "@/lib/storage";
+import {
+  deletePublicPhotos,
+  uploadPrivate,
+  uploadPublicPhoto,
+} from "@/lib/storage";
 import { validateUpload } from "@/lib/upload-validation";
 import { ConflictError } from "@/server/bookings/service";
 import {
@@ -193,6 +197,75 @@ export async function addVehiclePhotoCore(
     .values({ vehicleId, storagePath: path, position: existing.length })
     .returning();
   return created;
+}
+
+/** Motivos por los que un borrado de foto se rechaza sin ser un error del sistema. */
+export type PhotoDeletionBlockReason = "would_break_minimum";
+
+/**
+ * Borra una foto de un vehículo.
+ *
+ * Existía `addVehiclePhotoCore` pero no su contrario, y eso dejaba al dueño atrapado: la foto de
+ * portada es la de menor `position`, así que quien subía una equivocada primero no podía
+ * desplazarla ni subiendo diez encima. Apareció en producción con una captura de pantalla haciendo
+ * de foto principal del único vehículo publicado.
+ *
+ * Dos decisiones que no son obvias:
+ *
+ * 1. **Se reindexan las posiciones restantes.** `addVehiclePhotoCore` asigna `position` contando
+ *    las fotos existentes, así que un hueco haría que la siguiente subida colisionara con una
+ *    posición ya usada y el orden quedara ambiguo.
+ * 2. **Un anuncio activo no puede bajar del mínimo.** Se rechaza en vez de desactivarlo en
+ *    silencio: que un vehículo deje de ser rentable es una decisión del dueño, no un efecto
+ *    colateral de borrar una foto. Para reemplazarla, sube la nueva y luego borra la vieja.
+ */
+export async function deleteVehiclePhotoCore(
+  actor: Actor,
+  vehicleId: string,
+  photoId: string,
+): Promise<{ ok: true } | { ok: false; reason: PhotoDeletionBlockReason }> {
+  const vehicle = await getOwnedVehicleOrThrow(actor, vehicleId);
+
+  const photos = await db
+    .select()
+    .from(vehiclePhotos)
+    .where(eq(vehiclePhotos.vehicleId, vehicleId))
+    .orderBy(asc(vehiclePhotos.position));
+
+  const target = photos.find((photo) => photo.id === photoId);
+  // La foto existe pero es de otro vehículo, o no existe: 404 en ambos casos, igual que arriba.
+  if (!target) {
+    throw new NotFoundError("Foto no encontrada.");
+  }
+
+  if (
+    vehicle.status === "active" &&
+    photos.length - 1 < MIN_PHOTOS_TO_ACTIVATE
+  ) {
+    return { ok: false, reason: "would_break_minimum" };
+  }
+
+  const remaining = photos.filter((photo) => photo.id !== photoId);
+
+  await db.transaction(async (tx) => {
+    await tx.delete(vehiclePhotos).where(eq(vehiclePhotos.id, photoId));
+    // Renumerar 0..n-1 en la misma transacción: si esto quedara a medias, la próxima subida
+    // reutilizaría una posición existente.
+    for (const [index, photo] of remaining.entries()) {
+      if (photo.position === index) continue;
+      await tx
+        .update(vehiclePhotos)
+        .set({ position: index })
+        .where(eq(vehiclePhotos.id, photo.id));
+    }
+  });
+
+  // El archivo se borra DESPUÉS de que la fila se haya ido. Si esto fallara, queda un objeto
+  // huérfano en el bucket —desperdicia espacio y nada más—; al revés tendríamos una fila
+  // apuntando a un archivo inexistente, que es una foto rota en la ficha.
+  await deletePublicPhotos([target.storagePath]);
+
+  return { ok: true };
 }
 
 export async function addVehicleDocumentCore(

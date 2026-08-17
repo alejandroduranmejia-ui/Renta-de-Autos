@@ -19,6 +19,7 @@ import {
   blockVehicleDatesCore,
   createVehicleCore,
   deactivateVehicleCore,
+  deleteVehiclePhotoCore,
   reviewVehicleDocumentCore,
   unblockVehicleDatesCore,
   updateVehicleCore,
@@ -128,6 +129,18 @@ export async function addVehiclePhoto(formData: FormData) {
       redirect(`/mis-vehiculos/${vehicleId}/editar?error=${err.code}`);
     }
     throw err;
+  }
+  redirect(`/mis-vehiculos/${vehicleId}/editar`);
+}
+
+export async function deleteVehiclePhoto(formData: FormData) {
+  const actor = await requireActiveUser();
+  const vehicleId = z.string().uuid().parse(formData.get("vehicleId"));
+  const photoId = z.string().uuid().parse(formData.get("photoId"));
+
+  const result = await deleteVehiclePhotoCore(actor, vehicleId, photoId);
+  if (!result.ok) {
+    redirect(`/mis-vehiculos/${vehicleId}/editar?error=${result.reason}`);
   }
   redirect(`/mis-vehiculos/${vehicleId}/editar`);
 }
