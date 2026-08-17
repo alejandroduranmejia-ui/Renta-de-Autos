@@ -8,13 +8,13 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
   useColorScheme,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { env } from "@/lib/env";
 import { supabase } from "@/lib/supabase";
-import { type Paleta, colores, espaciado, radio, tipografia } from "@/theme";
+import { colores, espaciado, type Paleta, radio, tipografia } from "@/theme";
 
 // Inicio de sesión.
 //

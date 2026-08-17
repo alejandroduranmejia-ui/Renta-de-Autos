@@ -12,8 +12,8 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
   useColorScheme,
+  View,
 } from "react-native";
 import { BotonReportar } from "@/components/reportar";
 import { pedir } from "@/lib/api";
@@ -26,7 +26,7 @@ import {
 } from "@/lib/schemas";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/session/session-provider";
-import { type Paleta, colores, espaciado, radio, tipografia } from "@/theme";
+import { colores, espaciado, type Paleta, radio, tipografia } from "@/theme";
 
 // Detalle de la reserva: pago, chat en vivo, y los controles de moderación.
 //
@@ -396,7 +396,11 @@ function estilos(paleta: Paleta) {
       padding: espaciado.md,
       gap: espaciado.sm,
     },
-    filaChat: { flexDirection: "row", gap: espaciado.sm, alignItems: "flex-end" },
+    filaChat: {
+      flexDirection: "row",
+      gap: espaciado.sm,
+      alignItems: "flex-end",
+    },
     campo: {
       flex: 1,
       borderWidth: 1,

@@ -7,13 +7,13 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  View,
   useColorScheme,
+  View,
 } from "react-native";
 import { pedir } from "@/lib/api";
 import { formatearPrecio } from "@/lib/format";
-import { type VehiculoListado, paginaVehiculosSchema } from "@/lib/schemas";
-import { type Paleta, colores, espaciado, radio, tipografia } from "@/theme";
+import { paginaVehiculosSchema, type VehiculoListado } from "@/lib/schemas";
+import { colores, espaciado, type Paleta, radio, tipografia } from "@/theme";
 
 // Descubrimiento. Es la primera pantalla y funciona sin cuenta desde el lado del servidor
 // (guideline 5.1.1(v): no exigir registro para lo que no lo necesita), aunque en esta versión el
@@ -76,32 +76,32 @@ function Tarjeta({
   return (
     <Link href={`/vehiculo/${vehiculo.id}`} asChild>
       <Pressable style={s.tarjeta}>
-      {vehiculo.photoUrl ? (
-        <Image
-          source={{ uri: vehiculo.photoUrl }}
-          style={s.foto}
-          contentFit="cover"
-          // Cachear en disco importa más en móvil que en web: sin esto, cada scroll por una red
-          // celular vuelve a descargar las mismas fotos.
-          cachePolicy="disk"
-        />
-      ) : (
-        <View style={[s.foto, s.fotoAusente]} />
-      )}
+        {vehiculo.photoUrl ? (
+          <Image
+            source={{ uri: vehiculo.photoUrl }}
+            style={s.foto}
+            contentFit="cover"
+            // Cachear en disco importa más en móvil que en web: sin esto, cada scroll por una red
+            // celular vuelve a descargar las mismas fotos.
+            cachePolicy="disk"
+          />
+        ) : (
+          <View style={[s.foto, s.fotoAusente]} />
+        )}
 
-      <View style={s.cuerpo}>
-        <Text style={s.nombre}>
-          {vehiculo.make} {vehiculo.model} {vehiculo.year}
-        </Text>
-        <Text style={s.detalle}>
-          {[vehiculo.zone, `${vehiculo.seats} puestos`, vehiculo.transmission]
-            .filter(Boolean)
-            .join(" · ")}
-        </Text>
-        <Text style={s.precio}>
-          {formatearPrecio(vehiculo.dailyPriceCents, vehiculo.currency)}
-          <Text style={s.porDia}> / día</Text>
-        </Text>
+        <View style={s.cuerpo}>
+          <Text style={s.nombre}>
+            {vehiculo.make} {vehiculo.model} {vehiculo.year}
+          </Text>
+          <Text style={s.detalle}>
+            {[vehiculo.zone, `${vehiculo.seats} puestos`, vehiculo.transmission]
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
+          <Text style={s.precio}>
+            {formatearPrecio(vehiculo.dailyPriceCents, vehiculo.currency)}
+            <Text style={s.porDia}> / día</Text>
+          </Text>
         </View>
       </Pressable>
     </Link>
