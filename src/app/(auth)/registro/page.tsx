@@ -24,12 +24,10 @@ export default async function RegistroPage({
   if (revisa_tu_correo) {
     return (
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-4 px-6 py-24 text-center">
-        <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10">
-          <MailCheck className="size-6 text-primary" />
+        <div className="flex size-12 items-center justify-center rounded-2xl bg-success-bg">
+          <MailCheck className="size-6 text-success" />
         </div>
-        <h1 className="text-2xl font-semibold text-foreground">
-          Revisa tu correo
-        </h1>
+        <h1 className="font-display text-[34px]">Revisa tu correo</h1>
         <p className="text-muted-foreground">
           Te enviamos un link de confirmación. Ábrelo para activar tu cuenta.
         </p>
@@ -41,11 +39,13 @@ export default async function RegistroPage({
     <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-6 py-24">
       <Card className="p-2">
         <CardHeader>
-          <CardTitle className="text-2xl">Crear cuenta</CardTitle>
+          <CardTitle className="font-display text-[32px] font-normal">
+            Crear cuenta
+          </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
           {error && (
-            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <p className="rounded-md bg-danger-bg px-3.5 py-2.5 text-sm text-danger">
               {ERROR_MESSAGES[error] ?? "Ocurrió un error, intenta de nuevo."}
             </p>
           )}
@@ -97,12 +97,18 @@ export default async function RegistroPage({
               aplica igual si entras con correo o con un proveedor. */}
           <p className="text-center text-xs text-muted-foreground">
             Al crear una cuenta aceptas los{" "}
-            <Link href="/legal/terminos" className="text-primary underline">
+            <Link
+              href="/legal/terminos"
+              className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
+            >
               términos y las normas de la comunidad
             </Link>
             , que incluyen tolerancia cero con el contenido objetable y con los
             comportamientos abusivos, y la{" "}
-            <Link href="/legal/privacidad" className="text-primary underline">
+            <Link
+              href="/legal/privacidad"
+              className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
+            >
               política de privacidad
             </Link>
             .
@@ -112,7 +118,7 @@ export default async function RegistroPage({
             ¿Ya tienes cuenta?{" "}
             <Link
               href="/iniciar-sesion"
-              className="text-primary hover:underline"
+              className="text-foreground underline-offset-4 hover:underline"
             >
               Inicia sesión
             </Link>

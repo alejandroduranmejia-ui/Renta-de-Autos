@@ -45,25 +45,28 @@ export default async function ReservaDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="surface p-5">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-xl font-semibold text-foreground">
+      <div className="surface flex flex-col gap-4 p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-col gap-1.5">
+            <h1 className="font-display text-[30px] leading-tight">
               {vehicle.make} {vehicle.model}
             </h1>
-            <span className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <CalendarRange className="size-3.5" />
               {formatDate(booking.startsAt)} – {formatDate(booking.endsAt)}
             </span>
           </div>
           <Badge>{STATUS_LABEL[booking.status] ?? booking.status}</Badge>
         </div>
-        <p className="mt-3 text-sm font-medium text-foreground">
-          {formatPriceCents(
-            booking.priceCents + booking.depositHoldCents,
-            booking.currency,
-          )}
-        </p>
+        <div className="flex items-baseline gap-2 border-t border-border pt-4">
+          <span className="text-[22px] font-bold">
+            {formatPriceCents(
+              booking.priceCents + booking.depositHoldCents,
+              booking.currency,
+            )}
+          </span>
+          <span className="text-sm text-text-muted">autorizado</span>
+        </div>
       </div>
 
       <ChatThread

@@ -38,7 +38,7 @@ export const metadata: Metadata = {
 export default function PrivacidadPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-foreground">
+      <h1 className="font-display text-[34px]">
         Política de Tratamiento de la Información
       </h1>
       <p className="text-sm text-muted-foreground">
@@ -52,7 +52,7 @@ export default function PrivacidadPage() {
         {OPERADOR.domicilio} y dirección en {OPERADOR.direccion}. Correo:{" "}
         <a
           href={`mailto:${HABEAS_DATA_EMAIL}`}
-          className="text-primary underline"
+          className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
         >
           {HABEAS_DATA_EMAIL}
         </a>
@@ -188,7 +188,7 @@ export default function PrivacidadPage() {
         Escribe a{" "}
         <a
           href={`mailto:${HABEAS_DATA_EMAIL}`}
-          className="text-primary underline"
+          className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
         >
           {HABEAS_DATA_EMAIL}
         </a>
@@ -263,7 +263,10 @@ export default function PrivacidadPage() {
       </p>
       <p className="text-sm">
         Para asuntos distintos de datos personales, escríbenos a{" "}
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary underline">
+        <a
+          href={`mailto:${SUPPORT_EMAIL}`}
+          className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
+        >
           {SUPPORT_EMAIL}
         </a>
         .

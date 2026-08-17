@@ -22,7 +22,7 @@ export default async function AdminVehiculosPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold text-foreground">
+      <h1 className="font-display text-[30px]">
         Documentos de vehículo pendientes ({pending.length})
       </h1>
 

@@ -9,7 +9,7 @@ export function VehicleFeatures({ features }: { features: string[] }) {
 
   return (
     <section className="flex flex-col gap-5 border-t border-border pt-6">
-      <h2 className="font-medium text-foreground">Características ({total})</h2>
+      <h2 className="font-display text-[26px]">Características ({total})</h2>
       <div className="grid gap-6 sm:grid-cols-2">
         {groups.map((group) => (
           <div key={group.key} className="flex flex-col gap-2">

@@ -82,14 +82,17 @@ export function NormasComunidad() {
         el acceso a tu cuenta para consultar tu información, presentar tu
         descargo y, si así lo decides, eliminarla. Toda suspensión es revisable:
         si consideras que nos equivocamos, escríbenos a{" "}
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary underline">
+        <a
+          href={`mailto:${SUPPORT_EMAIL}`}
+          className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
+        >
           {SUPPORT_EMAIL}
         </a>{" "}
         y te responderemos dentro de los quince (15) días hábiles siguientes.
         Para asuntos exclusivamente de datos personales el canal es{" "}
         <a
           href={`mailto:${HABEAS_DATA_EMAIL}`}
-          className="text-primary underline"
+          className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
         >
           {HABEAS_DATA_EMAIL}
         </a>

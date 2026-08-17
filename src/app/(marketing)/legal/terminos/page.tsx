@@ -35,9 +35,7 @@ export const metadata: Metadata = {
 export default function TerminosPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-foreground">
-        Términos y condiciones
-      </h1>
+      <h1 className="font-display text-[34px]">Términos y condiciones</h1>
       <p className="text-sm text-muted-foreground">
         Vigentes desde el {LEGAL_VIGENCIA}
       </p>
@@ -53,7 +51,10 @@ export default function TerminosPage() {
         La plataforma es operada por {OPERADOR.razonSocial}, {OPERADOR.nit}, con
         domicilio en {OPERADOR.domicilio} y dirección de notificaciones en{" "}
         {OPERADOR.direccion}. Puedes contactarnos en{" "}
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary underline">
+        <a
+          href={`mailto:${SUPPORT_EMAIL}`}
+          className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
+        >
           {SUPPORT_EMAIL}
         </a>{" "}
         o al {OPERADOR.telefono}. Esta información se publica en cumplimiento
@@ -127,7 +128,10 @@ export default function TerminosPage() {
         </strong>
         : si tu reserva inicia antes, la ley excluye el retracto, y aplican las
         reglas de cancelación del numeral 11. Para ejercerlo escríbenos a{" "}
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary underline">
+        <a
+          href={`mailto:${SUPPORT_EMAIL}`}
+          className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
+        >
           {SUPPORT_EMAIL}
         </a>
         ; resuelto el contrato, te devolvemos el dinero dentro de los treinta
@@ -193,7 +197,10 @@ export default function TerminosPage() {
       <h2>15. Peticiones, quejas y reclamos</h2>
       <p>
         Puedes presentar cualquier petición, queja o reclamo en{" "}
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary underline">
+        <a
+          href={`mailto:${SUPPORT_EMAIL}`}
+          className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
+        >
           {SUPPORT_EMAIL}
         </a>
         . Responderemos dentro de los quince (15) días hábiles siguientes. Si la
@@ -205,7 +212,10 @@ export default function TerminosPage() {
       <h2>16. Datos personales</h2>
       <p>
         El tratamiento de tus datos se rige por nuestra{" "}
-        <Link href="/legal/privacidad" className="text-primary underline">
+        <Link
+          href="/legal/privacidad"
+          className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
+        >
           Política de Tratamiento de la Información
         </Link>
         , expedida conforme a la Ley 1581 de 2012 y al Decreto 1377 de 2013.

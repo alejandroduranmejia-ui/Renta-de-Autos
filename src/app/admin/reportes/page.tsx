@@ -54,18 +54,37 @@ export default async function AdminReportesPage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold text-foreground">
-          Reportes abiertos ({reports.length})
-        </h1>
+        <h1 className="font-display text-[32px]">Reportes abiertos</h1>
         <p className="text-sm text-muted-foreground">
           Compromiso con la App Store: resolver cada reporte en menos de{" "}
           {REPORT_SLA_HOURS} horas.
-          {overdue > 0 && (
-            <span className="ml-1 font-medium text-destructive">
-              {overdue} fuera de plazo.
-            </span>
-          )}
         </p>
+      </div>
+
+      {/* Fila de KPIs del handoff (§7): cifra en Instrument Serif 38px y la lectura de apoyo
+          debajo. Solo tres, y los tres salen de consultas que ya existían — el panel del
+          prototipo muestra métricas (GMV, aperturas remotas) que este producto no calcula. */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="surface flex flex-col gap-1 rounded-xl p-5">
+          <span className="font-display text-[38px] leading-none">
+            {reports.length}
+          </span>
+          <span className="eyebrow">Reportes abiertos</span>
+        </div>
+        <div className="surface flex flex-col gap-1 rounded-xl p-5">
+          <span
+            className={`font-display text-[38px] leading-none ${overdue > 0 ? "text-danger" : ""}`}
+          >
+            {overdue}
+          </span>
+          <span className="eyebrow">Fuera de plazo</span>
+        </div>
+        <div className="surface flex flex-col gap-1 rounded-xl p-5">
+          <span className="font-display text-[38px] leading-none">
+            {suspended.length}
+          </span>
+          <span className="eyebrow">Cuentas suspendidas</span>
+        </div>
       </div>
 
       {reports.length === 0 ? (
@@ -73,7 +92,15 @@ export default async function AdminReportesPage() {
       ) : (
         <ul className="flex flex-col gap-3">
           {reports.map((report) => (
-            <li key={report.id} className="surface flex flex-col gap-3 p-4">
+            // Borde izquierdo de 2px en el color de la severidad (handoff §7): un reporte fuera
+            // de plazo se distingue de la lista antes de leer una palabra.
+            <li
+              key={report.id}
+              data-reveal="row"
+              className={`surface flex flex-col gap-3 rounded-xl border-l-2 p-4.5 ${
+                report.overdue ? "border-l-danger" : "border-l-warn"
+              }`}
+            >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
@@ -173,7 +200,7 @@ export default async function AdminReportesPage() {
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-foreground">
+        <h2 className="font-display text-[26px]">
           Cuentas suspendidas ({suspended.length})
         </h2>
         {suspended.length === 0 ? (

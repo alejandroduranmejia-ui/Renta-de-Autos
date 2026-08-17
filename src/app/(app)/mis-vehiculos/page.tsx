@@ -24,7 +24,7 @@ export default async function MisVehiculosPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-foreground">Mis vehículos</h1>
+        <h1 className="font-display text-[30px]">Mis vehículos</h1>
         <Button asChild>
           <Link href="/mis-vehiculos/nuevo">Publicar vehículo</Link>
         </Button>

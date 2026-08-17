@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { initials } from "@/lib/format";
 import { SUPPORT_EMAIL, SUPPORT_RESPONSE_HOURS } from "@/lib/legal";
 import { updateDisplayName } from "@/server/account/mutations";
 import { getDeletionBlocker } from "@/server/account/service";
@@ -34,14 +35,6 @@ const ERRORES: Record<string, string> = {
   nombre_rechazado: "Ese nombre contiene lenguaje que no permitimos.",
 };
 
-function iniciales(nombre: string) {
-  return nombre
-    .split(" ")
-    .slice(0, 2)
-    .map((parte) => parte[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
 export default async function CuentaPage({
   searchParams,
 }: {
@@ -58,7 +51,7 @@ export default async function CuentaPage({
 
   return (
     <div className="flex max-w-2xl flex-col gap-8">
-      <h1 className="text-xl font-semibold text-foreground">Tu cuenta</h1>
+      <h1 className="font-display text-[30px]">Tu cuenta</h1>
 
       {error && ERRORES[error] && (
         <p
@@ -94,7 +87,7 @@ export default async function CuentaPage({
         <div className="flex items-center gap-4">
           <Avatar className="size-14">
             {actor.avatarUrl && <AvatarImage src={actor.avatarUrl} alt="" />}
-            <AvatarFallback>{iniciales(actor.fullName)}</AvatarFallback>
+            <AvatarFallback>{initials(actor.fullName)}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col">
             <span className="font-medium text-card-foreground">
@@ -145,7 +138,7 @@ export default async function CuentaPage({
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-foreground">
+        <h2 className="font-display text-[24px]">
           Personas bloqueadas ({blockedUsers.length})
         </h2>
         {blockedUsers.length === 0 ? (
@@ -175,31 +168,35 @@ export default async function CuentaPage({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-foreground">Soporte</h2>
+        <h2 className="font-display text-[24px]">Soporte</h2>
         <p className="text-sm text-muted-foreground">
           ¿Algo va mal o quieres denunciar un comportamiento? Escríbenos a{" "}
           <a
             href={`mailto:${SUPPORT_EMAIL}`}
-            className="text-primary underline"
+            className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
           >
             {SUPPORT_EMAIL}
           </a>
           . Revisamos cada reporte en menos de {SUPPORT_RESPONSE_HOURS} horas.
         </p>
         <div className="flex gap-4 text-sm">
-          <Link href="/legal/privacidad" className="text-primary underline">
+          <Link
+            href="/legal/privacidad"
+            className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
+          >
             Política de privacidad
           </Link>
-          <Link href="/legal/terminos" className="text-primary underline">
+          <Link
+            href="/legal/terminos"
+            className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground"
+          >
             Términos y normas de la comunidad
           </Link>
         </div>
       </section>
 
       <section className="flex flex-col gap-3 border-t border-border pt-6">
-        <h2 className="text-lg font-semibold text-foreground">
-          Eliminar mi cuenta
-        </h2>
+        <h2 className="font-display text-[24px]">Eliminar mi cuenta</h2>
         <DeleteAccount blocked={blocked} />
       </section>
     </div>

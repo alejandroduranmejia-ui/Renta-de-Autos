@@ -31,13 +31,15 @@ export default async function IniciarSesionPage({
 
   return (
     <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-6 py-24">
-      <Card className="p-2">
+      <Card className="p-3">
         <CardHeader>
-          <CardTitle className="text-2xl">Iniciar sesión</CardTitle>
+          <CardTitle className="font-display text-[32px] font-normal">
+            Iniciar sesión
+          </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
           {error && (
-            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <p className="rounded-md bg-danger-bg px-3.5 py-2.5 text-sm text-danger">
               {ERROR_MESSAGES[error] ?? "Ocurrió un error, intenta de nuevo."}
             </p>
           )}
@@ -61,7 +63,7 @@ export default async function IniciarSesionPage({
                 minLength={6}
               />
             </div>
-            <Button type="submit" className="mt-2 h-10">
+            <Button type="submit" size="lg" className="mt-2 w-full">
               Iniciar sesión
             </Button>
           </form>
@@ -75,7 +77,10 @@ export default async function IniciarSesionPage({
 
           <p className="text-center text-sm text-muted-foreground">
             ¿No tienes cuenta?{" "}
-            <Link href="/registro" className="text-primary hover:underline">
+            <Link
+              href="/registro"
+              className="text-foreground underline-offset-4 hover:underline"
+            >
               Regístrate
             </Link>
           </p>

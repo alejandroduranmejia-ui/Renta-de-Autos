@@ -61,9 +61,7 @@ export default async function DisponibilidadPage({
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold text-foreground">
-          Disponibilidad
-        </h1>
+        <h1 className="font-display text-[30px]">Disponibilidad</h1>
         <p className="text-sm text-muted-foreground">
           {vehicle.make} {vehicle.model} — bloquea los días en que no puedes
           entregar el vehículo. Nadie podrá reservarlos.

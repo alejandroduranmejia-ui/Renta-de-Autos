@@ -1,7 +1,7 @@
 import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { VehicleCard } from "@/components/vehicles/vehicle-card";
+import { VehicleResultCard } from "@/components/vehicles/vehicle-result-card";
 import { VehicleSearchBar } from "@/components/vehicles/vehicle-search-bar";
 import { parseIsoDate } from "@/lib/date";
 import { getSession } from "@/server/auth/session";
@@ -118,98 +118,104 @@ export default async function VehiculosPage({
   const tripDates = from && to ? { from, to } : undefined;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-12">
-      <h1 className="text-2xl font-semibold text-foreground">
-        Vehículos disponibles
-      </h1>
+    <div className="flex w-full flex-col">
+      {/* Barra de filtros del handoff (§2): pegada bajo la nav, con borde arriba y abajo. */}
+      <div className="border-b border-border">
+        <div className="shell flex flex-col gap-4 py-4">
+          <VehicleSearchBar
+            values={{
+              from: params.from,
+              to: params.to,
+              minPrice: params.minPrice,
+              maxPrice: params.maxPrice,
+              zone: params.zone,
+              vehicleType,
+              transmission: params.transmission,
+              fuelType,
+              minSeats: params.minSeats,
+              sort,
+            }}
+            zones={zones}
+            hasFilters={hasFilters}
+          />
 
-      <VehicleSearchBar
-        values={{
-          from: params.from,
-          to: params.to,
-          minPrice: params.minPrice,
-          maxPrice: params.maxPrice,
-          zone: params.zone,
-          vehicleType,
-          transmission: params.transmission,
-          fuelType,
-          minSeats: params.minSeats,
-          sort,
-        }}
-        zones={zones}
-        hasFilters={hasFilters}
-      />
-
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <ShieldCheck className="size-4 text-success" />
-        Todo vehículo publicado tiene la identidad de su dueño y los documentos
-        del vehículo verificados por nosotros.
-      </p>
-
-      {page.total > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-sm font-medium text-foreground">
-            {page.total}{" "}
-            {page.total === 1 ? "vehículo disponible" : "vehículos disponibles"}
-          </span>
-          <nav className="flex flex-wrap items-center gap-1 text-sm">
-            {(Object.keys(SORT_LABELS) as VehicleSort[]).map((key) => (
-              <Link
-                key={key}
-                href={buildQuery(params, { sort: key, page: "1" })}
-                aria-current={sort === key ? "true" : undefined}
-                className={
-                  sort === key
-                    ? "rounded-full bg-secondary px-3 py-1 font-medium text-foreground"
-                    : "rounded-full px-3 py-1 text-muted-foreground transition-colors hover:text-foreground"
-                }
-              >
-                {SORT_LABELS[key]}
-              </Link>
-            ))}
-          </nav>
+          <div className="flex flex-wrap items-center justify-between gap-x-4.5 gap-y-2 text-sm text-muted-foreground">
+            <span>
+              {page.total}{" "}
+              {page.total === 1
+                ? "vehículo disponible"
+                : "vehículos disponibles"}
+            </span>
+            <nav className="flex flex-wrap items-center gap-1">
+              <span className="pr-1">Ordenar:</span>
+              {(Object.keys(SORT_LABELS) as VehicleSort[]).map((key) => (
+                <Link
+                  key={key}
+                  href={buildQuery(params, { sort: key, page: "1" })}
+                  aria-current={sort === key ? "true" : undefined}
+                  className={
+                    sort === key
+                      ? "rounded-full px-3 py-1 font-medium text-foreground"
+                      : "rounded-full px-3 py-1 transition-colors hover:text-foreground"
+                  }
+                >
+                  {SORT_LABELS[key]}
+                </Link>
+              ))}
+            </nav>
+          </div>
         </div>
-      )}
+      </div>
 
-      {page.items.length === 0 ? (
-        <p className="py-12 text-center text-muted-foreground">
-          {hasFilters
-            ? "Ningún vehículo coincide con esa búsqueda."
-            : "Todavía no hay vehículos publicados."}
+      <div className="shell flex flex-col gap-4.5 py-6">
+        <h1 className="sr-only">Vehículos disponibles</h1>
+
+        <p className="flex items-center gap-2 text-[13px] text-success">
+          <ShieldCheck className="size-4" />
+          Todo vehículo publicado tiene la identidad de su dueño y los
+          documentos del vehículo verificados por nosotros.
         </p>
-      ) : (
-        <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {page.items.map((vehicle) => (
-            <li key={vehicle.id}>
-              <VehicleCard vehicle={vehicle} tripDates={tripDates} />
-            </li>
-          ))}
-        </ul>
-      )}
 
-      {page.pageCount > 1 && (
-        <nav className="flex items-center justify-center gap-3 pt-4">
-          {page.page > 1 && (
-            <Link
-              href={buildQuery(params, { page: String(page.page - 1) })}
-              className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-            >
-              Anterior
-            </Link>
-          )}
-          <span className="text-sm text-muted-foreground">
-            Página {page.page} de {page.pageCount}
-          </span>
-          {page.page < page.pageCount && (
-            <Link
-              href={buildQuery(params, { page: String(page.page + 1) })}
-              className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-            >
-              Siguiente
-            </Link>
-          )}
-        </nav>
-      )}
+        {page.items.length === 0 ? (
+          <p className="py-16 text-center text-muted-foreground">
+            {hasFilters
+              ? "Ningún vehículo coincide con esa búsqueda."
+              : "Todavía no hay vehículos publicados."}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-4">
+            {page.items.map((vehicle) => (
+              <li key={vehicle.id} className="flex">
+                <VehicleResultCard vehicle={vehicle} tripDates={tripDates} />
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {page.pageCount > 1 && (
+          <nav className="flex items-center justify-center gap-3 pt-6">
+            {page.page > 1 && (
+              <Link
+                href={buildQuery(params, { page: String(page.page - 1) })}
+                className="rounded-full border border-foreground/85 px-5 py-2.25 text-sm font-medium transition-colors hover:bg-foreground/5"
+              >
+                Anterior
+              </Link>
+            )}
+            <span className="text-sm text-muted-foreground">
+              Página {page.page} de {page.pageCount}
+            </span>
+            {page.page < page.pageCount && (
+              <Link
+                href={buildQuery(params, { page: String(page.page + 1) })}
+                className="rounded-full border border-foreground/85 px-5 py-2.25 text-sm font-medium transition-colors hover:bg-foreground/5"
+              >
+                Siguiente
+              </Link>
+            )}
+          </nav>
+        )}
+      </div>
     </div>
   );
 }

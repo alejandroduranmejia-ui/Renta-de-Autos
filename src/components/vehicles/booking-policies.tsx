@@ -43,7 +43,7 @@ function Section({
 export function BookingPolicies() {
   return (
     <section className="flex flex-col gap-8 border-t border-border pt-8">
-      <h2 className="text-lg font-medium text-foreground">Antes de reservar</h2>
+      <h2 className="font-display text-[26px]">Antes de reservar</h2>
 
       <Section
         icon={Sparkles}

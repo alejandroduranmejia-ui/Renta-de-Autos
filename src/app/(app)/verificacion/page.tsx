@@ -50,9 +50,7 @@ export default async function VerificacionPage({
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <h1 className="text-xl font-semibold text-foreground">
-        Verificación de identidad
-      </h1>
+      <h1 className="font-display text-[30px]">Verificación de identidad</h1>
 
       {latest && (
         <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
@@ -65,12 +63,12 @@ export default async function VerificacionPage({
       )}
 
       {enviado && (
-        <p className="rounded-lg bg-success/10 px-3 py-2 text-sm text-success">
+        <p className="rounded-md bg-success-bg px-3.5 py-2.5 text-sm text-success">
           Documento enviado. Un admin lo revisará pronto.
         </p>
       )}
       {error && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p className="rounded-md bg-danger-bg px-3.5 py-2.5 text-sm text-danger">
           {ERROR_MESSAGES[error] ?? "Ocurrió un error, intenta de nuevo."}
         </p>
       )}

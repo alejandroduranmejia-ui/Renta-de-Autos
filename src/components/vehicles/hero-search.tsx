@@ -1,6 +1,5 @@
 "use client";
 
-import { CalendarIcon, Search } from "lucide-react";
 import { useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
@@ -12,12 +11,21 @@ import {
 } from "@/components/ui/popover";
 import { toIsoDate } from "@/lib/date";
 
-function formatShort(date: Date) {
-  return date.toLocaleDateString("es-CO", { day: "numeric", month: "short" });
+function formatLong(date: Date) {
+  return date.toLocaleDateString("es-CO", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
 }
 
-// Buscar desde la portada, sin un clic intermedio. Antes el hero solo tenía un botón que llevaba
-// a otra página a buscar; Turo pone el buscador dentro del hero por la misma razón.
+const FIELD =
+  "flex flex-col gap-1.5 rounded-md px-5.5 py-3.5 text-left transition-colors duration-250 hover:bg-foreground/4";
+
+// Buscar desde la portada, sin un clic intermedio. El handoff lo convierte en el panel plata de
+// cuatro zonas separadas por divisores de 1px (§1, paso 3): Dónde · Recoger · Devolver · acción.
+// «Recoger» y «Devolver» son dos celdas pero un solo rango — abren el mismo calendario, porque
+// dos selectores independientes dejan elegir una devolución anterior a la recogida.
 export function HeroSearch({ zones }: { zones: string[] }) {
   const [range, setRange] = useState<DateRange | undefined>();
 
@@ -25,42 +33,56 @@ export function HeroSearch({ zones }: { zones: string[] }) {
     <form
       action="/vehiculos"
       method="get"
-      className="mx-auto flex w-full max-w-2xl flex-col gap-2 rounded-2xl border border-border bg-background/80 p-2 shadow-lg backdrop-blur-sm sm:flex-row sm:items-center"
+      className="panel flex flex-col items-stretch gap-0.5 p-3.5 lg:flex-row"
     >
-      <select
-        name="zone"
-        aria-label="Zona"
-        defaultValue=""
-        className="h-11 flex-1 rounded-xl border-0 bg-transparent px-4 text-base text-foreground"
-      >
-        <option value="">Toda la ciudad</option>
-        {zones.map((zone) => (
-          <option key={zone} value={zone}>
-            {zone}
-          </option>
-        ))}
-      </select>
+      <label className={`${FIELD} flex-[1.4] cursor-pointer`}>
+        <span className="eyebrow">Dónde</span>
+        <select
+          name="zone"
+          defaultValue=""
+          className="cursor-pointer border-0 bg-transparent text-lg text-foreground outline-none"
+        >
+          <option value="">Toda la ciudad</option>
+          {zones.map((zone) => (
+            <option key={zone} value={zone}>
+              {zone}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="my-2.5 hidden w-px bg-border lg:block" />
 
       <Popover>
         <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-11 flex-1 justify-start px-4 text-base font-normal"
-          >
-            <CalendarIcon className="size-4" />
-            {range?.from ? (
-              range.to ? (
-                <>
-                  {formatShort(range.from)} – {formatShort(range.to)}
-                </>
-              ) : (
-                formatShort(range.from)
-              )
-            ) : (
-              "¿Cuándo lo necesitas?"
-            )}
-          </Button>
+          <button type="button" className={`${FIELD} flex-1`}>
+            <span className="eyebrow">Recoger</span>
+            <span className="text-lg">
+              {range?.from ? formatLong(range.from) : "Cualquier día"}
+            </span>
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-auto p-0">
+          <Calendar
+            mode="range"
+            selected={range}
+            onSelect={setRange}
+            numberOfMonths={2}
+            disabled={{ before: new Date() }}
+          />
+        </PopoverContent>
+      </Popover>
+
+      <div className="my-2.5 hidden w-px bg-border lg:block" />
+
+      <Popover>
+        <PopoverTrigger asChild>
+          <button type="button" className={`${FIELD} flex-1`}>
+            <span className="eyebrow">Devolver</span>
+            <span className="text-lg">
+              {range?.to ? formatLong(range.to) : "Cualquier día"}
+            </span>
+          </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto p-0">
           <Calendar
@@ -80,10 +102,11 @@ export function HeroSearch({ zones }: { zones: string[] }) {
         <input type="hidden" name="to" value={toIsoDate(range.to)} />
       )}
 
-      <Button type="submit" size="lg" className="h-11 gap-1.5 px-6 text-base">
-        <Search className="size-4" />
-        Buscar
-      </Button>
+      <div className="flex items-center lg:pl-2.5">
+        <Button type="submit" size="xl" className="btn-sheen w-full lg:w-auto">
+          Ver vehículos
+        </Button>
+      </div>
     </form>
   );
 }

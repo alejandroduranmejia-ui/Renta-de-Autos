@@ -112,7 +112,7 @@ export default async function EditarVehiculoPage({
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-8">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-foreground">
+        <h1 className="font-display text-[30px]">
           {vehicle.make} {vehicle.model}
         </h1>
         <Badge variant="secondary">{vehicle.status}</Badge>
@@ -136,7 +136,7 @@ export default async function EditarVehiculoPage({
 
       {guardado && <p className="text-sm text-success">Guardado.</p>}
       {error && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p className="rounded-md bg-danger-bg px-3.5 py-2.5 text-sm text-danger">
           {ERROR_MESSAGES[error] ?? "Ocurrió un error."}
         </p>
       )}
