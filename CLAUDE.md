@@ -9,7 +9,7 @@ Marketplace de dos lados que conecta arrendadores de vehículos con arrendatario
 | Install | `pnpm install` |
 | Dev server | `pnpm dev` — http://localhost:3000 |
 | Build | `pnpm build` |
-| Typecheck | `pnpm exec tsc --noEmit` |
+| Typecheck | `pnpm typecheck` — comprueba web **y** `mobile/`, cada una con su tsconfig |
 | Lint / format | `pnpm exec biome ci .` · `pnpm exec biome check --write .` |
 | Unit/integration tests | `pnpm test` · un archivo: `pnpm test tests/path/to/file.test.ts` |
 | E2E | `pnpm exec playwright test` |
@@ -18,8 +18,23 @@ Marketplace de dos lados que conecta arrendadores de vehículos con arrendatario
 | DB seed | `pnpm db:seed` |
 | DB local | `supabase start` / `supabase stop` |
 
-**Gate:** `pnpm exec tsc --noEmit && pnpm exec biome ci . && pnpm test` debe pasar antes de marcar
+**Gate:** `pnpm typecheck && pnpm exec biome ci . && pnpm test` debe pasar antes de marcar
 cualquier tarea como hecha.
+
+**Dos proyectos de TypeScript, y no se mezclan (2026-08-17).** El `tsconfig.json` de la raíz excluye
+`mobile/`, y `mobile/` se comprueba aparte con `tsc -p mobile`. No es una preferencia de estilo: son
+dos runtimes con globales incompatibles. Cuando el tsconfig de la raíz barría `mobile/` con su
+`include: ["**/*.ts"]`, pasaban dos cosas a la vez —
+
+1. El alias `@/*` de la raíz apunta a `./src/*` (la web), así que **todos** los `@/lib/api`,
+   `@/theme` y `@/lib/supabase` de la app fallaban al resolver: 53 errores fantasma.
+2. Los tipos de React Native declaran un `FormData` global que pisa el del DOM, y eso rompía
+   `src/server/api/upload.ts` — un archivo de la web, sin ninguna relación con la app.
+
+Los 57 errores eran cero problemas reales: `tsc -p mobile` da 0 y el `tsc` de la web da 0. Pero
+`next build` **sí** corre el chequeo de tipos y fallaba, así que el despliegue a Vercel llevaba roto
+desde que entró `mobile/`. Si algún día hace falta un solo comando, ha de ser un tsconfig raíz con
+`references`, nunca volver a meter `mobile/` en el `include` de la web.
 
 Runtime pinneado en `.nvmrc` (Node 24). Versiones de dependencias en `pnpm-lock.yaml` — léelo, nunca
 adivines una.
