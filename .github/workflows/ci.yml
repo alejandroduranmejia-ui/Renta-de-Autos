@@ -45,10 +45,15 @@ jobs:
         run: supabase start
 
       - run: pnpm exec biome ci .
-      # `pnpm typecheck`, no `tsc --noEmit`: desde que la raíz excluye `mobile/`, el comando
-      # suelto solo mira la web y la app de iPhone dejaría de comprobarse aquí sin que nadie
-      # se entere. El script encadena los dos proyectos (ver CLAUDE.md §Commands).
       - run: pnpm typecheck
+
+      # La app vive fuera del workspace de pnpm y con su propio npm (mobile/CLAUDE.md: Expo fija
+      # react 19.2.3 y la web va en 19.2.8). Desde que el tsconfig de la raíz excluye `mobile/`,
+      # sin este paso la app dejaría de comprobarse en CI sin que nadie se entere. Se corre con
+      # SU gestor y SU gate, no colgado del `typecheck` de la web.
+      - name: Typecheck de la app de iPhone
+        working-directory: mobile
+        run: npm ci && npm run typecheck
 
       - name: Apply migrations
         run: pnpm db:migrate
