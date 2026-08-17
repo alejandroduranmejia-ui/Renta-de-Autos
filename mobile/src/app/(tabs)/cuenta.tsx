@@ -9,8 +9,8 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
   useColorScheme,
+  View,
 } from "react-native";
 import { pedir } from "@/lib/api";
 import { env } from "@/lib/env";
@@ -22,7 +22,7 @@ import {
   perfilSchema,
 } from "@/lib/schemas";
 import { useSession } from "@/session/session-provider";
-import { type Paleta, colores, espaciado, radio, tipografia } from "@/theme";
+import { colores, espaciado, type Paleta, radio, tipografia } from "@/theme";
 
 // Pantalla de Cuenta.
 //

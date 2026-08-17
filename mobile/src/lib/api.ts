@@ -74,7 +74,11 @@ export async function pedir<T extends z.ZodType>(
   const respuesta = await fetch(`${env.EXPO_PUBLIC_API_URL}/api/v1${ruta}`, {
     method: opciones.metodo ?? "GET",
     headers: await encabezados(opciones),
-    body: opciones.archivo ?? (opciones.cuerpo !== undefined ? JSON.stringify(opciones.cuerpo) : undefined),
+    body:
+      opciones.archivo ??
+      (opciones.cuerpo !== undefined
+        ? JSON.stringify(opciones.cuerpo)
+        : undefined),
   });
 
   const texto = await respuesta.text();

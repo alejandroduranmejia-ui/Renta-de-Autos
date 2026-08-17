@@ -8,15 +8,15 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  View,
   useColorScheme,
+  View,
 } from "react-native";
 import { Calendario, type RangoFechas } from "@/components/calendario";
 import { BotonReportar } from "@/components/reportar";
 import { pedir } from "@/lib/api";
 import { formatearPrecio } from "@/lib/format";
 import { reservaCreadaSchema, vehiculoDetalleSchema } from "@/lib/schemas";
-import { type Paleta, colores, espaciado, radio, tipografia } from "@/theme";
+import { colores, espaciado, type Paleta, radio, tipografia } from "@/theme";
 
 // Ficha del vehículo y creación de la reserva.
 //
@@ -89,7 +89,11 @@ export default function FichaVehiculo() {
       <Stack.Screen options={{ title: `${v.make} ${v.model}` }} />
       <ScrollView style={s.pantalla} contentContainerStyle={s.contenido}>
         {v.photoUrls.length > 0 ? (
-          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+          >
             {v.photoUrls.map((url) => (
               <Image
                 key={url}
@@ -209,7 +213,12 @@ function estilos(paleta: Paleta) {
       backgroundColor: paleta.fondo,
       padding: espaciado.xl,
     },
-    foto: { width: 320, height: 200, borderRadius: radio.tarjeta, marginRight: espaciado.sm },
+    foto: {
+      width: 320,
+      height: 200,
+      borderRadius: radio.tarjeta,
+      marginRight: espaciado.sm,
+    },
     fotoAusente: { backgroundColor: paleta.apagado, width: "100%" },
     bloque: { gap: espaciado.xs },
     tarjeta: {
@@ -237,7 +246,11 @@ function estilos(paleta: Paleta) {
       fontWeight: "600",
       color: paleta.texto,
     },
-    porDia: { fontWeight: "400", color: paleta.textoApagado, fontSize: tipografia.sm },
+    porDia: {
+      fontWeight: "400",
+      color: paleta.textoApagado,
+      fontSize: tipografia.sm,
+    },
     verificado: { fontSize: tipografia.sm, color: paleta.exito },
     acciones: {
       flexDirection: "row",

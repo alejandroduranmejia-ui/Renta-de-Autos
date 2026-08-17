@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { type Paleta, espaciado, radio, tipografia } from "@/theme";
+import { espaciado, type Paleta, radio, tipografia } from "@/theme";
 
 // Calendario de un mes para elegir el rango de la reserva.
 //
@@ -119,6 +119,7 @@ export function Calendario({
 
       <View style={s.semana}>
         {DIAS.map((d, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: lista fija de 7 elementos que nunca se reordena, y la etiqueta sola no distingue ("M" sale dos veces, martes y miércoles), así que el índice es lo único que da una clave única.
           <Text key={`${d}-${i}`} style={s.diaSemana}>
             {d}
           </Text>
@@ -127,7 +128,9 @@ export function Calendario({
 
       <View style={s.rejilla}>
         {celdas.map((clave, i) => {
-          if (!clave) return <View key={`vacio-${i}`} style={s.celda} />;
+          if (!clave)
+            // biome-ignore lint/suspicious/noArrayIndexKey: huecos que preceden al día 1 del mes. No tienen identidad propia y su número es fijo para un mes dado, así que no hay nada por lo que indexarlos salvo su posición.
+            return <View key={`vacio-${i}`} style={s.celda} />;
 
           const pasado = clave < hoy;
           const ocupado = noDisponibles.has(clave);

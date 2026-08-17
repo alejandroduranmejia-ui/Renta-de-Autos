@@ -38,9 +38,7 @@ if (!resultado.success) {
   const detalle = resultado.error.issues
     .map((i) => `  ${i.path.join(".")}: ${i.message}`)
     .join("\n");
-  throw new Error(
-    `Configuración inválida. Revisa mobile/.env:\n${detalle}`,
-  );
+  throw new Error(`Configuración inválida. Revisa mobile/.env:\n${detalle}`);
 }
 
 export const env = resultado.data;

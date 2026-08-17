@@ -6,13 +6,13 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  View,
   useColorScheme,
+  View,
 } from "react-native";
 import { pedir } from "@/lib/api";
 import { etiquetaEstado, formatearPrecio, formatearRango } from "@/lib/format";
 import { misReservasSchema } from "@/lib/schemas";
-import { type Paleta, colores, espaciado, radio, tipografia } from "@/theme";
+import { colores, espaciado, type Paleta, radio, tipografia } from "@/theme";
 
 // Las reservas del usuario como arrendatario.
 //
@@ -61,27 +61,27 @@ export default function MisReservas() {
       renderItem={({ item }) => (
         <Link href={`/reserva/${item.id}`} asChild>
           <Pressable style={s.tarjeta}>
-          <View style={s.encabezado}>
-            <Text style={s.nombre}>{item.vehicleName}</Text>
-            <Text style={s.estado}>{etiquetaEstado(item.status)}</Text>
-          </View>
-          <Text style={s.fechas}>
-            {formatearRango(item.startsAt, item.endsAt)}
-          </Text>
-          <Text style={s.precio}>
-            {formatearPrecio(
-              item.priceCents + item.depositHoldCents,
-              item.currency,
-            )}
-          </Text>
-          {/* El depósito se RETIENE, no se cobra. Decirlo aquí, y no solo en los términos, evita la
-              llamada a soporte de quien ve un cargo mayor al precio de la renta. */}
-          {item.depositHoldCents > 0 && (
-            <Text style={s.nota}>
-              Incluye {formatearPrecio(item.depositHoldCents, item.currency)} de
-              depósito retenido, no cobrado.
+            <View style={s.encabezado}>
+              <Text style={s.nombre}>{item.vehicleName}</Text>
+              <Text style={s.estado}>{etiquetaEstado(item.status)}</Text>
+            </View>
+            <Text style={s.fechas}>
+              {formatearRango(item.startsAt, item.endsAt)}
             </Text>
-          )}
+            <Text style={s.precio}>
+              {formatearPrecio(
+                item.priceCents + item.depositHoldCents,
+                item.currency,
+              )}
+            </Text>
+            {/* El depósito se RETIENE, no se cobra. Decirlo aquí, y no solo en los términos, evita la
+              llamada a soporte de quien ve un cargo mayor al precio de la renta. */}
+            {item.depositHoldCents > 0 && (
+              <Text style={s.nota}>
+                Incluye {formatearPrecio(item.depositHoldCents, item.currency)}{" "}
+                de depósito retenido, no cobrado.
+              </Text>
+            )}
           </Pressable>
         </Link>
       )}

@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { pedir } from "@/lib/api";
 import { type MotivoReporte, reporteCreadoSchema } from "@/lib/schemas";
-import { type Paleta, espaciado, radio, tipografia } from "@/theme";
+import { espaciado, type Paleta, radio, tipografia } from "@/theme";
 
 // Reportar contenido — pieza 2 de las cinco que la guideline 1.2 de la App Store exige.
 //
@@ -79,8 +79,8 @@ export function BotonReportar({
             <View style={s.gracias}>
               <Text style={s.titulo}>Reporte enviado</Text>
               <Text style={s.parrafo}>
-                Lo revisamos en menos de 24 horas. Si quieres dejar de ver a esta
-                persona ahora mismo, puedes bloquearla.
+                Lo revisamos en menos de 24 horas. Si quieres dejar de ver a
+                esta persona ahora mismo, puedes bloquearla.
               </Text>
               <Pressable style={s.botonPrimario} onPress={cerrar}>
                 <Text style={s.textoPrimario}>Listo</Text>
@@ -100,10 +100,7 @@ export function BotonReportar({
                 {MOTIVOS.map((m) => (
                   <Pressable
                     key={m.valor}
-                    style={[
-                      s.motivo,
-                      motivo === m.valor && s.motivoElegido,
-                    ]}
+                    style={[s.motivo, motivo === m.valor && s.motivoElegido]}
                     onPress={() => setMotivo(m.valor)}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: motivo === m.valor }}
