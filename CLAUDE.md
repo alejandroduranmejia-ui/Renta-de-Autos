@@ -9,7 +9,8 @@ Marketplace de dos lados que conecta arrendadores de vehículos con arrendatario
 | Install | `pnpm install` |
 | Dev server | `pnpm dev` — http://localhost:3000 |
 | Build | `pnpm build` |
-| Typecheck | `pnpm typecheck` — comprueba web **y** `mobile/`, cada una con su tsconfig |
+| Typecheck (web) | `pnpm typecheck` |
+| Typecheck (app) | `cd mobile && npm run typecheck` — gestor y gate propios (`mobile/CLAUDE.md`) |
 | Lint / format | `pnpm exec biome ci .` · `pnpm exec biome check --write .` |
 | Unit/integration tests | `pnpm test` · un archivo: `pnpm test tests/path/to/file.test.ts` |
 | E2E | `pnpm exec playwright test` |
@@ -22,7 +23,7 @@ Marketplace de dos lados que conecta arrendadores de vehículos con arrendatario
 cualquier tarea como hecha.
 
 **Dos proyectos de TypeScript, y no se mezclan (2026-08-17).** El `tsconfig.json` de la raíz excluye
-`mobile/`, y `mobile/` se comprueba aparte con `tsc -p mobile`. No es una preferencia de estilo: son
+`mobile/`, y la app se comprueba aparte con su propio gate. No es una preferencia de estilo: son
 dos runtimes con globales incompatibles. Cuando el tsconfig de la raíz barría `mobile/` con su
 `include: ["**/*.ts"]`, pasaban dos cosas a la vez —
 
@@ -31,10 +32,16 @@ dos runtimes con globales incompatibles. Cuando el tsconfig de la raíz barría 
 2. Los tipos de React Native declaran un `FormData` global que pisa el del DOM, y eso rompía
    `src/server/api/upload.ts` — un archivo de la web, sin ninguna relación con la app.
 
-Los 57 errores eran cero problemas reales: `tsc -p mobile` da 0 y el `tsc` de la web da 0. Pero
+Los 57 errores eran cero problemas reales: el `tsc` de `mobile/` da 0 y el de la web da 0. Pero
 `next build` **sí** corre el chequeo de tipos y fallaba, así que el despliegue a Vercel llevaba roto
-desde que entró `mobile/`. Si algún día hace falta un solo comando, ha de ser un tsconfig raíz con
-`references`, nunca volver a meter `mobile/` en el `include` de la web.
+desde que entró `mobile/`.
+
+La app **no** se cuelga del `typecheck` de la web: vive fuera del workspace de pnpm y con su propio
+npm a propósito (`mobile/CLAUDE.md`), así que se comprueba con su gate, y el CI lo corre como paso
+aparte con `npm ci && npm run typecheck`. Encadenarlo al script de la web haría que el gate del
+sitio fallara solo porque alguien no instaló las dependencias de la app. Si algún día hace falta un
+comando único, ha de ser un tsconfig raíz con `references`, nunca devolver `mobile/` al `include`
+de la web.
 
 Runtime pinneado en `.nvmrc` (Node 24). Versiones de dependencias en `pnpm-lock.yaml` — léelo, nunca
 adivines una.
